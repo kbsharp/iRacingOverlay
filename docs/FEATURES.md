@@ -1316,8 +1316,11 @@ throwaway stress harness per the dev-controls convention.)
   Qualify → Race, each paired with a matching setup file name
   (`practice_setup.sto` / `qualify_setup.sto` / `race_setup.sto`), and bumps
   the session number each time so the setup reminder's flash re-triggers.
-- The field is a mutable `List<SimDriver>`, not a fixed array — see
-  "Dev experience" below for how it's grown/shrunk live. Also implements
+- The field is a mutable `List<DemoDriver>`, not a fixed array — see
+  "Dev experience" below for how it's grown/shrunk live. Growing or shrinking it
+  **rebuilds the whole grid** from `Core.Demo.DemoFieldBuilder`, a pure function
+  of `(preset, carCount)`, rather than adding to or truncating the existing list;
+  that's what keeps the grid identical however it was arrived at. Also implements
   `IDemoControls`, which the app checks for at startup to decide whether to
   show the dev control panel.
 - `CarLeftRight` defaults to `Clear` and only changes via the dev panel's
@@ -1703,10 +1706,17 @@ in random order for 5000 iterations plus the specific drain-to-floor-then-regrow
 shape. That whole incremental-roster path has since been replaced: Add/Remove and
 Cycle race type now all funnel through one deterministic `RebuildField(count)`
 that regenerates the field from the active preset and a fixed roster pool, so the
-class of indexing that crashed is gone by construction. See
-[DEVELOPMENT.md](DEVELOPMENT.md#dev-control-panel-demo-mode) for why this
-file has no permanent automated tests and how to stress-test a change to it
-anyway.
+class of indexing that crashed is gone by construction.
+
+That harness is no longer throwaway. The layout it was checking now lives in
+`Core.Demo.DemoFieldBuilder` — a pure function of `(preset, carCount)`, so it
+has no memory of previous field sizes to get wrong — and
+`DemoFieldBuilderTests` keeps it honest permanently: every preset at every grid
+size from 3 to 40, the drain-to-floor-then-regrow walk, and the invariants the
+source relies on (contiguous `CarIdx`, unique names/numbers, positive lap times).
+See [DEVELOPMENT.md](DEVELOPMENT.md#dev-control-panel-demo-mode) for what is
+deliberately left untested in the source itself, and how to check a change to
+that part.
 
 ### Launch scripts — `scripts/run-demo.ps1`, `scripts/run-live.ps1`
 

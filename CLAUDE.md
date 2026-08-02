@@ -91,8 +91,12 @@ Clean-architecture-lite; dependencies point inward, `App → Infrastructure → 
 - New demo-only controls go on `IDemoControls`, implemented by
   `SimulatedTelemetrySource` under its `_gate` lock (mutated from the UI thread,
   read from the background timer thread every tick). This file has no automated
-  tests — a real `IndexOutOfRangeException` shipped here once. Stress-test any
-  change with a throwaway console harness before trusting it; see
+  tests — a real `IndexOutOfRangeException` shipped here once — so **grid maths
+  doesn't live in it**: `Core/Demo`'s `DemoFieldPlanner` (class split) and
+  `DemoFieldBuilder` (identity, pace, start position, count clamp) are pure
+  functions of `(preset, carCount)` and are tested. Put new layout logic there,
+  not inline. The source keeps only the timer, locks and event plumbing; soak
+  the running app for changes to those. See
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#dev-control-panel-demo-mode).
 - **Prefer real sim data over invented colours/values when one exists.** The
   relative widget's class colouring uses iRacing's own `CarClassColor` rather
