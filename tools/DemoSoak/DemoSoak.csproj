@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Dev-only harness: hammers SimulatedTelemetrySource's timer and locking from
+       several threads at once and checks every delivered snapshot, so the part of
+       that file which can't be lifted into Core still gets verified. Deliberately
+       NOT in IRacingOverlay.sln, so `dotnet build` and CI don't carry it.
+       See docs/DEVELOPMENT.md for how to run it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IRacingOverlay.Infrastructure\IRacingOverlay.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

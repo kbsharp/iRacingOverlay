@@ -20,6 +20,7 @@ that isn't on PATH) and stop a running overlay that would lock the output DLLs:
 .\scripts\test.ps1                  # -Filter FuelCalculatorTests to narrow
 .\scripts\run-demo.ps1              # detached launch, no iRacing needed
 .\scripts\render.ps1                # every widget -> out\*.png, then look at them
+.\scripts\soak-demo.ps1             # threaded soak of the demo source's timer/locks
 ```
 
 Don't hand-write `$env:PATH` fix-ups in commands or docs — `scripts/_common.ps1`
@@ -95,8 +96,11 @@ Clean-architecture-lite; dependencies point inward, `App → Infrastructure → 
   doesn't live in it**: `Core/Demo`'s `DemoFieldPlanner` (class split) and
   `DemoFieldBuilder` (identity, pace, start position, count clamp) are pure
   functions of `(preset, carCount)` and are tested. Put new layout logic there,
-  not inline. The source keeps only the timer, locks and event plumbing; soak
-  the running app for changes to those. See
+  not inline. The source keeps only the timer, locks and event plumbing — for
+  changes to those run `.\scripts\soak-demo.ps1`, which hammers them from four
+  threads and checks every snapshot. A tick failure is caught and reported via
+  `ErrorOccurred` rather than killing the process (it runs on a thread-pool
+  timer callback, where an unhandled exception is fatal). See
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#dev-control-panel-demo-mode).
 - **Prefer real sim data over invented colours/values when one exists.** The
   relative widget's class colouring uses iRacing's own `CarClassColor` rather
