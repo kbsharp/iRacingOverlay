@@ -57,6 +57,7 @@ public sealed class HotkeyService : IDisposable
     private Dictionary<string, string> _registered = [];
 
     private HwndSource? _source;
+    private bool _suspended;
     private bool _disposed;
 
     /// <summary>Raised on the UI thread with the <see cref="HotkeyActions"/> key
@@ -78,7 +79,7 @@ public sealed class HotkeyService : IDisposable
             .Where(action => settings.Hotkeys.ContainsKey(action))
             .ToDictionary(action => action, action => settings.Hotkeys[action]);
 
-        if (_disposed || Unchanged(desired))
+        if (_disposed || _suspended || Unchanged(desired))
         {
             return [];
         }
@@ -122,6 +123,45 @@ public sealed class HotkeyService : IDisposable
         }
 
         return failures;
+    }
+
+    /// <summary>
+    /// Hands every chord back to Windows until <see cref="Resume"/>.
+    ///
+    /// Called while the settings window is open, and it isn't a nicety: a chord
+    /// this app holds is delivered to <i>this app</i> as a <c>WM_HOTKEY</c> and
+    /// never reaches the focused window as a keystroke - so without this, the one
+    /// combination you could never re-record in the key box is the one you had
+    /// already bound. Nothing is lost by letting go: the settings window is open
+    /// in the pits, which is exactly when a show/hide key has nothing to do.
+    /// </summary>
+    public void Suspend()
+    {
+        if (_suspended)
+        {
+            return;
+        }
+
+        _suspended = true;
+        Unregister();
+    }
+
+    /// <summary>Takes the chords back, using whatever the settings now say -
+    /// they were very likely edited while this was suspended. Returns the same
+    /// refusals <see cref="Apply"/> would.</summary>
+    public IReadOnlyList<HotkeyFailure> Resume(OverlaySettings settings)
+    {
+        if (!_suspended)
+        {
+            return [];
+        }
+
+        _suspended = false;
+
+        // Nothing is registered any more, so the unchanged-check has to be told
+        // that rather than compare against what was registered before.
+        _registered = [];
+        return Apply(settings);
     }
 
     public void Dispose()

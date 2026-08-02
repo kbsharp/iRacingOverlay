@@ -436,8 +436,10 @@ public partial class App : System.Windows.Application
     /// hotkeys - and says it once, not on every scale drag.
     /// </summary>
     private void ApplyHotkeys(OverlaySettings settings)
+        => ReportHotkeyFailures(_hotkeys?.Apply(settings) ?? []);
+
+    private void ReportHotkeyFailures(IReadOnlyList<HotkeyFailure> failures)
     {
-        var failures = _hotkeys?.Apply(settings) ?? [];
         if (failures.Count == 0)
         {
             return;
@@ -472,8 +474,17 @@ public partial class App : System.Windows.Application
             // A normal window, so closing it should just close it - it isn't an
             // overlay that needs the hide-not-exit treatment, it just needs to be
             // rebuilt next time it's opened.
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Closed += (_, _) =>
+            {
+                _settingsWindow = null;
+                ReportHotkeyFailures(_hotkeys?.Resume(_settingsService!.Current) ?? []);
+            };
         }
+
+        // Let go of every chord while this window is up, or the one combination
+        // the user can't record in the key box is the one they already bound -
+        // see HotkeyService.Suspend.
+        _hotkeys?.Suspend();
 
         _settingsWindow.Show();
         _settingsWindow.WindowState = WindowState.Normal;
