@@ -1,246 +1,520 @@
 # Roadmap
 
-What's planned, what's deliberately not, and the judgement behind both. For what
-already exists — every field and calculation — see [FEATURES.md](FEATURES.md).
-The July 2026 deep-dive audit — the honest state of the product, the accuracy
-and accessibility reviews, and the market check behind the corrections woven in
-below — is [AUDIT-2026-07.md](AUDIT-2026-07.md).
+What gets built next, in what order, and the judgement behind each call.
 
-## The two tests
+This file is the **future only**. Once something ships, its entry is deleted
+and the reasoning that survives goes to [DECISIONS.md](DECISIONS.md); what the
+code does today is [FEATURES.md](FEATURES.md); the commercial frame the
+ordering serves is [PRODUCT.md](PRODUCT.md); the visual work is
+[STYLE.md](STYLE.md).
 
-Every candidate feature has to pass both.
+---
+
+## How something gets on this list
+
+Three tests. All three, or it isn't here.
 
 > **1. Does it change a decision the driver makes in the car?**
 
 If it doesn't, it's out, however good it looks on a feature grid. Heart-rate
-monitors, G-force meters and boost boxes are decoration; a number that says *pit
-now, not next lap* is the product.
+monitors, G-force meters and boost boxes are decoration; a number that says
+*pit now, not next lap* is the product.
 
 > **2. Is it in a unit the driver already has, and can they tell when it's wrong?**
 
 Not a rule against forecasts. "Closing 0.3s/lap, contact in 1 lap" is a
 prediction and it's fine — seconds and laps are units every driver owns, and a
 lap later you can see whether it was right. Same as "60% chance of rain":
-legibly uncertain, in units you understand, checkable after the fact. What fails
-is a number you must be *taught* before it says anything (`49 CPI`), or one
-measured against a baseline only this app can see. **Uncertainty is fine;
+legibly uncertain, in units you understand, checkable after the fact. What
+fails is a number you must be *taught* before it says anything (`49 CPI`), or
+one measured against a baseline only this app can see. **Uncertainty is fine;
 illegibility isn't.**
 
-## The focus
+> **3. Can it be measured, or is it a model wearing a number's clothes?**
 
-- **RaceLab** is a platform: 29 overlays, 80+ data blocks, 7 sims, VR, layout
-  library, Stream Deck, streaming tools. Breadth is its game.
-- **iOverlay** is iRacing-only like us, and sells customization: 21 standings
-  columns, ~32 header values, pick your own.
-- **irDashies** is the free, open-source flank the first snapshot missed: 20+
-  widgets, drag-to-resize with snapping, driver tagging, weather, a rejoin
-  indicator — shipping fast, for nothing. It gives customization away free,
-  which is why competing on customization — or on "free" alone — is a fight
-  with no prize.
-- **CrewChief** is the free *voice* race engineer half the grid already runs.
-  It overlaps our strategy layer (spoken pit-exit predictions on request, from
-  a practised benchmark stop) without drawing anything.
-- **This app** sells judgement: iRacing-only, opinionated, zero-config, *right by
-  default*. A strong core — six widgets finished properly plus the strategy
-  layer no other overlay draws — not a wide catalogue. **A race engineer, not a
-  dashboard.**
+Every figure on screen traces to something the sim published, something we
+measured off the field or the driver's own laps, or arithmetic over those — and
+where the inputs aren't there, the readout says so instead of guessing. A
+feature that needs an invented constant to work isn't ready; it's a research
+item.
 
-## Next up
+---
 
-Reordered by the [July 2026 audit](AUDIT-2026-07.md) — first-impression and
-accessibility items first. Drag-to-resize, which led this list, has shipped, as
-has multi-stop honesty on the fuel widget and the first **subtractive content
-toggle** (hide the licence/iRating chips); tray-icon pinning stays carried over.
-The weather forecast strip moved down to *Needs research first* — the SDK doesn't
-publish the forecast it would draw (see there).
+## Where this is going
 
-- **Per-session-type profiles** *(mid-term)* — the practice layout genuinely
-  isn't the race layout. Grow the settings-profile idea with a session-type
-  dimension. This — not column pickers — is the customization axis that fits
-  the product. The audit's other blessing, **subtractive content toggles**, has
-  landed its first case — hide the ratings chips, for drivers who race better
-  without rating numbers on screen (see the shipped table); toggles remove what
-  a driver doesn't act on, never rearrange what remains, so more can follow the
-  same rule.
-- **Sign the installer** *(distribution, when ambitions firm up)* —
-  SmartScreen's "unknown publisher" is a trust tax on every download. The
-  blocker is that certificates cost real money, not engineering.
+**A race engineer for iRacing, sold once, that never asks you to configure it.**
 
-## Needs research first
+The six widgets are close to finished. The thing that makes this a product
+rather than a nicer irDashies is the **strategy layer** — the calls a race
+engineer makes on the radio, drawn continuously, each one showing the
+measurement it used so you can tell when it's wrong. Three of those calls exist
+(pit-exit projection, push-or-save, traffic meeting point). The rest of the
+engineer's job — *when* is the window, how long is the stint worth, where do
+you actually finish, who jumps you if they stop — is Phase 2, and it's the
+reason anyone pays.
 
-Passes the decision test, but an open question decides whether there's a feature
-at all — so the research comes before the build.
+Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
+Everything after is the difference between a good tool and one people
+recommend.
 
-- **Weather forecast strip.** The decision is real — with dynamic weather, "what's
-  it doing in 20 minutes?" is a tyre and pit call — but the data to answer it isn't
-  reachable. The blocker, confirmed August 2026: iRacing's in-sim black box shows a
-  multi-hour forecast, but **that forecast is not exposed to the SDK/API** — only
-  *current* conditions are (`TrackWetness`, `Precipitation`, `WeatherDeclaredWet`,
-  `AirTemp`, `TrackTempCrew`; `WeekendOptions` carries the *declared* setup
-  conditions, not a series). IRSDKSharper 1.1.9 models no forecast. So the
-  roadmap item as first written — read iRacing's forecast and draw it — cannot be
-  built; the forecast simply isn't there to read. ([iRacing weather](https://www.iracing.com/weather/),
-  [SDK docs](https://sajax.github.io/irsdkdocs/yaml/weekendinfo.html).) The one
-  honest version left is a **measured weather-trend strip**: track the conditions
-  the sim *does* publish over the session and show their observed direction —
-  "getting wetter" / "drying", track-temp falling 0.3 °C/min — cautiously
-  extrapolated. That's a forecast in the sense the two tests already bless
-  ("closing 0.3s/lap"): a prediction in owned units, checkable a few minutes later,
-  and it lives as a tested `Core` calculator. The open question is whether that
-  reduced version earns a panel, or whether a driver who can already feel the rain
-  starting doesn't need a strip to say so — answer it before building, not by
-  reasoning. Current temps/wetness already show on the relative header, so the bar
-  is "does the *trend* change a call the current reading doesn't?"
-- **Manufacturer badge on the relative.** It already ships on the standings, off
-  by default, and moving it looks like half an hour of markup. Two things say
-  otherwise. **(1)** `ManufacturerResolver` isn't exhaustive; an unrecognised car
-  resolves to `Unknown` and the column is blank. On a long standings list that
-  reads as gaps; on the relative's six rows, a blank next to the car you're
-  fighting is the one place the badge had a job. What fraction of a real
-  relative's rows resolve, across the classes people actually race? **(2)** The
-  relative already colours by `CarClassColor`, and in a single-make field every
-  badge is identical — a column of the same mark, costing width on the densest
-  row in the app. Does it change a decision *there*, or is it the standings
-  feature relocated? Answer both with real multiclass sessions, not reasoning.
-- **Rejoin indicator and slow-car-ahead warning.** Both pass the decision test
-  hard — they prevent the two worst incident types, the blind rejoin and the
-  closing-speed pile-up — and irDashies ships both, so there is prior art to
-  study rather than guess at. The research questions: what signal quality does
-  iRacing's telemetry actually support for "safe gap to rejoin into" (we
-  already place every car by lap fraction and know the player's off-track
-  state), and does a *visual* warning beat the audio spotter/CrewChief calls
-  most drivers already run — or complement them for the drivers who can't use
-  audio? Study both in real traffic before designing anything.
+## The plan at a glance
 
-## Open questions only a real session can answer
+| Phase | Goal | Shipping as |
+|---|---|---|
+| **1 — Make it a product** | A stranger can install and pay for this without an act of faith | `0.12` → `1.0` |
+| **2 — Finish the race engineer** | The strategy layer answers the whole pit-stop question, not a third of it | `1.1` → `1.3` |
+| **3 — Don't crash** | The two worst incident types get a visual warning | `1.4` |
+| **4 — Racecraft** | Where you're losing the lap, in the sim's own sectors | `1.5` |
+| **5 — After 1.0** | Weather trend, layout tooling, the long tail | — |
+
+The **styling and colour track** runs alongside all of them; see
+[the styling track](#the-styling-and-colour-track) and [STYLE.md](STYLE.md).
+
+---
+
+## Phase 1 — Make it a product
+
+Nothing here is a widget. All of it is what stands between "an excellent,
+principled overlay" and "a thing someone will pay for", and it is roughly in
+priority order.
+
+### 1.1 Sign the installer — **P0, blocks everything commercial**
+
+SmartScreen's "unknown publisher" is a trust tax on every single download, and
+the README currently instructs users to click through exactly the prompt that
+protects them from malware. That advice cannot ship alongside a checkout page.
+
+The blocker was always money rather than engineering; Azure Trusted Signing has
+changed the arithmetic (~$10/mo *(verify)*, no hardware token, works in CI).
+Options and costs are in [PRODUCT.md § Trust](PRODUCT.md#trust). Ship it, then
+delete the "More info → Run anyway" paragraph from the README.
+
+### 1.2 A name, a wordmark, a website
+
+The product cannot be called "iRacing Overlay" and be charged for —
+[PRODUCT.md § Naming](PRODUCT.md#naming) recommends **Pitwall** and lists the
+checks. This blocks the certificate (which bakes in a publisher name), the
+domain, the checkout and the licence key format, so it is second only to
+deciding to do it at all.
+
+Scope: name, one-page site with three screenshots and a changelog, a privacy
+statement (three sentences — the app has nothing to disclose, which is the
+point), and a `LICENSE` file, which the repo currently lacks entirely.
+
+### 1.3 Licence key and trial — **S/M**
+
+14-day full-feature trial, then a one-time key. Ed25519-signed key validated
+offline against a public key compiled into the app; no account, no server, no
+machine binding. The check belongs in `Core` (pure, tested: expiry maths,
+signature verification, clock-rollback tolerance) with the storage and the
+nag-free UI as glue, exactly like settings.
+
+**The trial must never interrupt a session.** One card in the settings window,
+one line in the tray menu, and nothing at all over the sim. A racing overlay
+that pops a dialog at 200kph has failed at being a racing overlay.
+
+### 1.4 First run — **S, outsized value**
+
+Today the app appears and says nothing. For a product whose entire pitch is
+"the decisions are already made", the first 30 seconds should say so: one
+dismissible card, in the pits, naming the three default panels, pointing at the
+tray icon (which Windows has hidden behind the `^` chevron), and saying that
+the radar and the strategy strips appear on their own when they have something
+to say. Never shown again.
+
+This is also where "widgets that self-hide" stops reading as "widgets that are
+broken", which is currently a real first-contact risk with the radar and all
+three strategy strips.
+
+### 1.5 Global hotkeys — **M**
+
+Bind a key or a wheel button to show/hide all overlays, or one of them. Every
+competitor has this and it is the one interaction that genuinely happens *while
+driving* — the standings are wanted on a straight and in the way through a
+chicane.
+
+`RegisterHotKey` on a message-only window; the binding lives in
+`OverlaySettings`; conflicts are reported rather than swallowed. Wheel buttons
+arrive as joystick input rather than keystrokes, so either read them via the
+sim's own `dc`/button telemetry where possible, or scope v1 to keyboard and say
+so.
+
+### 1.6 Per-session-type profiles — **M**
+
+The practice layout genuinely isn't the race layout: practice wants the delta
+bar and the track map, a race wants the relative and the strategy strips.
+Extend the settings model with a session-type dimension (Practice / Qualify /
+Race) over the existing per-widget maps, defaulting to "same as now" so nothing
+changes for anyone who doesn't touch it.
+
+This is the customization axis that fits the product — it removes a decision
+rather than adding a control matrix. Column pickers remain out
+([DECISIONS.md](DECISIONS.md#the-default-is-the-product--no-column-pickers-no-layout-editor)).
+
+### 1.7 Retire both `EXPERIMENTAL` chips — **S, principled**
+
+A paid 1.0 should not ship a settings window with two amber "this bit isn't
+finished" labels. Rule 3 says a toggle is a staging area, so each one now gets
+resolved:
+
+- **Manufacturer badges.** The mark set is *not* actually incomplete — the four
+  fallbacks (Dallara, Ligier, Radical, Ruf) are wordmark logos whose
+  abbreviation is the intended final rendering, which the docs already say. So
+  the honest options are: drop the EXPERIMENTAL tag and leave it opt-in on its
+  merits, or delete it as an identification aid rather than a decision aid.
+  **Recommendation: keep, untag, stay opt-in** — it costs nothing when off and
+  it genuinely helps in GT3 fields. Decide with the relative-widget question
+  under [Research first](#research-first).
+- **Catch/defend pace trend.** Phase 2.4 gives its maths a legible home
+  (projected finishing position). Once that lands, the row column either
+  carries a unit (`-0.4s/lap`) and loses the tag, or it goes and the countdown
+  alone stays. Either way the chip goes.
+
+### 1.8 Diagnostics you can hand over — **S**
+
+The app collects no telemetry on purpose, so support depends entirely on the
+user being able to describe what happened. A *Copy diagnostics* button in
+Settings → General that puts version, install kind, sim-connected state, which
+SDK variables came back absent, the active track/car, and the tail of
+`update.log` on the clipboard turns a three-day issue thread into one message.
+
+---
+
+## Phase 2 — Finish the race engineer
+
+**This is the reason to pay.** Everything here is measured or published
+arithmetic, all of it in laps and seconds, and none of it is drawn by any
+overlay on the market.
+
+### 2.1 Pit window — **the highest value-per-line item in the app. M**
+
+```
+PIT WINDOW    L18 – L24        open in 3
+```
+
+The fuel widget already knows how much to add. It has never said **when**.
+
+- **Opens** at the earliest lap where one fill reaches the finish — i.e. where
+  remaining laps × burn ≤ usable capacity. Stop before it and you've thrown a
+  fill away.
+- **Closes** at the last lap before the tank runs dry at current burn.
+- **"open in 3"** counts down, and the panel says which side of the window you
+  are on.
+
+Every input already exists and is measured: rolling burn (`FuelCalculator`),
+usable capacity (`SessionMetadata.TankCapacityLiters`), laps remaining
+(`FuelStrategyCalculator.EstimateRaceLapsRemaining`). Degrades to nothing
+without capacity, exactly as the tank gauge does. Multi-stop races get the
+*next* window, with the existing `+1 stop` note carrying the rest.
+
+RaceLab draws a pit-window bar; nobody draws one whose edges are computed from
+your own measured burn *and* stated in laps you can act on.
+
+### 2.2 Stint plan — **M**
+
+The multi-stop count (`+2 stops`) says how many are left but not where they
+fall. For an endurance stint the plan is the decision:
+
+```
+STOPS   L18 · 62L      L37 · 62L      L54 · 41L
+```
+
+Straight arithmetic on top of 2.1 — fill to capacity at each stop, last stop
+takes only what's needed. Refuses when race length is unknown. This is what
+turns the fuel widget from a calculator into the thing an endurance driver
+leaves open all race.
+
+### 2.3 Tyre degradation and the stint that's worth it — **M/L, the second moat item**
+
+```
+PACE   -0.04 s/lap        stint best ~14 laps
+```
+
+Lap time regressed against lap-in-stint, the same least-squares machinery as
+`SaveCostTracker` and refused just as aggressively: minimum clean laps, outliers
+past 105% of the stint best dropped, sign checked, no reading past the observed
+stint length, nothing at all across a pit stop or a session change.
+
+The decision it changes is real and currently unserved: whether to extend a
+stint or take the stop. Where the fit is good *and* a learned pit loss exists,
+the second half follows for free — the stint length beyond which the pace lost
+exceeds the stop's cost, in the same seconds both are already priced in.
+
+Nobody draws honest degradation. Most tools that try use a modelled tyre curve;
+this one would use only your last dozen laps and say nothing when they don't
+say anything.
+
+### 2.4 Projected finishing position — **M**
+
+```
+AT THE FLAG    P8        ▲2 from here
+```
+
+The catch/defend maths was built, tested and then switched off because
+`▲ 0.2` on a row means nothing without teaching. The maths was never the
+problem. Aggregated, it produces a number that needs no teaching at all: apply
+each nearby car's closing rate over the remaining laps and count who ends up
+where.
+
+Reuses `PaceTrendTracker` wholesale, states the assumption it makes (everyone
+holds current pace, nobody stops), and self-suppresses when the rates aren't
+confident or the flag is too far out for a projection to mean anything —
+exactly as the traffic forecast does past three laps.
+
+This also resolves the parked pace-trend column one way or the other (see 1.7).
+
+### 2.5 Who jumps you if they stop — **M**
+
+```
+IF #63 STOPS NOW   they rejoin 4.1s behind you
+```
+
+The pit-exit projector already turns a learned lane cost plus `F2Time` into a
+rejoin position. Running it for the cars *around* you answers the other half of
+the stop decision — whether the car you're covering can undercut you at all.
+
+Crucially this needs **no rival fuel data** (which the sim doesn't publish): it
+is entirely their current gap plus the same field-learned pit loss, so it stays
+inside rule 3. Restrict to the nearest one or two rivals in class; a list of
+twelve is a spreadsheet, not a call.
+
+### 2.6 The splash-and-dash case — **S**
+
+`FuelSavePlanner` currently prices saving as though it removes a whole stop.
+Real races often trade a full stop for a short splash. Price that middle option
+too, using the same learned lane cost and a stationary time bounded by what the
+field's stops have actually taken.
+
+Honest limit, to be stated: the sim doesn't publish a fill rate, so the
+stationary portion is inferred from observed stops rather than computed. If
+that can't be bounded credibly, the feature is one line of text — "a splash
+would cost less" — and no number, which is better than a number nobody can
+check.
+
+### 2.7 Pit cost under a caution — **research first**
+
+A stop under yellow costs a fraction of a green-flag stop, and taking it is the
+single biggest strategy swing in any race that has full-course cautions. The
+flag state is published; `PitLossTracker` would simply need to bucket its
+samples by the flag that was flying.
+
+The open question is sample scarcity — most sessions produce no cautious stops
+at all, and a median of two is not a median. Answer it against real race data
+before building; see [Research first](#research-first).
+
+---
+
+## Phase 3 — Don't crash
+
+Both items prevent the two worst incident types in the sport, and both have
+prior art in irDashies to study rather than guess at. Neither is glamorous;
+both are what a driver would actually thank you for.
+
+### 3.1 Rejoin indicator — **M**
+
+You're off, facing the wrong way, and the field is coming. The decision is
+*go now or wait*, made in a second, with no mirrors that help.
+
+We already place every car by lap fraction and know the player's off-track
+state, so the raw material is there. What has to be established first is what
+signal quality the telemetry actually supports for "safe gap to rejoin into" —
+closing speed matters more than distance, and the sim publishes other cars'
+speed only indirectly. Study before designing.
+
+### 3.2 Slow car ahead — **M**
+
+A car crawling back to the pits, or stationary at the exit of a blind corner,
+is the other pile-up. The threshold has to be a **closing speed**, not a gap —
+and that is the part that needs establishing first. `PaceTrendTracker`'s rate
+is a 45-second least-squares slope in seconds-per-lap, deliberately slow so it
+can't flicker; a car that has just parked needs the opposite instrument. Either
+a much shorter window with a much higher bar, or a different derivation
+entirely.
+
+The genuine open question is whether a *visual* warning beats the audio spotter
+and CrewChief that most drivers already run — or complements them, which it
+certainly does for the deaf and hard-of-hearing drivers the radar was already
+right for. That constituency alone probably settles it.
+
+### 3.3 Settle the radar's two live unknowns — **S**
+
+Not new features; unfinished business that a paid product shouldn't carry.
+Confirm against the live sim that iRacing's `Yaw` sign puts a car on your left
+on your left (a one-line fix if mirrored), and settle whether the 40 m default
+range feels right now that the canvas scales to it. Both are in
+[Only a real session can answer](#only-a-real-session-can-answer).
+
+---
+
+## Phase 4 — Racecraft
+
+The one thing the app doesn't help with today is *driving faster*. It's a
+smaller lane than strategy — irDashies already ships sector deltas — but the
+machinery is now nearly free, because `TrackSectors` and the sim's
+`SplitTimeInfo` boundaries already exist for the traffic forecast.
+
+### 4.1 Sector deltas — **M**
+
+`S1 -0.12   S2 +0.31   S3 -0.04` against your own best sectors, on the delta
+widget. Same discipline as the delta bar: the sim's numbers, made readable —
+held at each sector boundary rather than resetting the instant they become
+worth reading.
+
+### 4.2 Theoretical best — **S**
+
+Best sectors summed. One line under the sector row, and the honest framing:
+it's a lap nobody drove.
+
+### 4.3 Where you're losing it — **S, the engineer's version**
+
+The one sector with the biggest deficit, named, and nothing else:
+`LOSING S2 · -0.31`. That is what an engineer says on the radio, and it's the
+only part of 4.1 that changes what you do on the next lap rather than after the
+session.
+
+---
+
+## Phase 5 — After 1.0
+
+- **Weather trend strip.** The forecast version is blocked (see
+  [Research first](#research-first)); the measured-trend version — track
+  wetness and temperature moving in a stated direction over the session — is
+  buildable and honest. Held until the research question is answered.
+- **Multi-monitor and triple-screen placement.** The layout guard already
+  rescues off-screen widgets; what's missing is help *placing* them on a
+  triple, where the centre screen is the only sane home for anything and
+  nothing knows that.
+- **Keyboard nudge for window placement.** Noted in the accessibility audit as
+  the one motor-accessibility gap: everything is mouse-drag today.
+- **Localisation.** Only after the copy stops changing.
+
+---
+
+## The styling and colour track
+
+Runs alongside every phase; one move per commit, `render.ps1` before and after.
+Full detail, including the protected identity that none of it may sand off,
+lives in [STYLE.md](STYLE.md). The headline moves it queues:
+
+1. **Give the strategy strips their own voice.** The pit-exit and push-or-save
+   calls — the most valuable things in the app — currently look exactly like a
+   burn readout. An engineer's call should read as a call.
+2. **Fix the `Last` column.** It renders red on virtually every row, because
+   almost every lap is slower than that car's own best. A hue that fires 95% of
+   the time carries no information.
+3. **Resolve the amber overload.** Amber currently means "this is you", "in the
+   pits", "damp", "approaching the incident limit", *and* "places lost at a
+   stop" — while the same `▼n` glyph is red in the standings and amber on the
+   fuel widget.
+4. **Motion as information, sparingly.** Nothing in the app moves except the
+   setup flash. A handful of state *changes* — a position swap, a new fastest
+   lap, a strategy strip appearing — deserve a sub-200ms transition so they're
+   noticed rather than discovered.
+5. **Design the empty and learning states.** "Waiting for iRacing" and the
+   radar's first lap are the first thing a new user sees, and they're the least
+   designed surfaces in the app.
+6. **A brand mark that isn't only an icon**, for the installer, the site and
+   the first-run card.
+
+---
+
+## Research first
+
+Passes the decision test, but an open question decides whether there's a
+feature at all — so the research comes before the build.
+
+- **Weather forecast strip.** The decision is real — with dynamic weather,
+  "what's it doing in 20 minutes?" is a tyre and pit call — but the data isn't
+  reachable. Confirmed August 2026: iRacing's in-sim black box shows a
+  multi-hour forecast, but **that forecast is not exposed to the SDK** — only
+  *current* conditions are (`TrackWetness`, `Precipitation`,
+  `WeatherDeclaredWet`, `AirTemp`, `TrackTempCrew`; `WeekendOptions` carries
+  the *declared* setup conditions, not a series). IRSDKSharper models no
+  forecast. So the item as first written cannot be built. The honest version
+  left is a **measured trend** — the conditions the sim does publish, tracked
+  over the session and shown with their observed direction ("drying", track
+  temp falling 0.3 °C/min), cautiously extrapolated. That passes all three
+  tests. The open question is whether the *trend* changes a call the current
+  reading doesn't — a driver who can feel the rain starting may not need a
+  strip to say so. Answer it in a real wet session, not by reasoning.
+  ([iRacing weather](https://www.iracing.com/weather/),
+  [SDK docs](https://sajax.github.io/irsdkdocs/yaml/weekendinfo.html).)
+- **Pit cost under caution (2.7).** How many sessions actually produce enough
+  under-yellow stops for a median? If the answer is "one in ten races", the
+  feature is a single sample and a lie. Check against real race data first.
+- **Manufacturer badge on the relative.** It ships on the standings and moving
+  it looks like half an hour of markup. Two things say otherwise. **(1)** An
+  unrecognised car resolves to `Unknown` and the cell collapses; on a long
+  standings list that reads as a gap, but on the relative's six rows a blank
+  next to the car you're fighting is the one place the badge had a job. What
+  fraction of a real relative's rows resolve, across the classes people
+  actually race? **(2)** The relative already colours by `CarClassColor`, and
+  in a single-make field every badge is identical — a column of the same mark,
+  costing width on the densest row in the app. Answer both with real multiclass
+  sessions.
+- **Rejoin indicator and slow-car-ahead (3.1, 3.2).** What signal quality does
+  the telemetry support for "safe gap", and does a visual warning beat the audio
+  calls most drivers already run? Study irDashies' versions in real traffic
+  before designing anything.
+
+---
+
+## Only a real session can answer
 
 Renders and tests can't settle these; they need a human eye at racing speed.
+Each one is a small change gated on someone actually driving.
 
-- **Radar range** — the default dropped 60 m → 40 m when the scale started
-  following the range. Does 40 m feel right, and does a car right on your
-  gearbox (now overlapping the player mark by about half a blip) read clearly?
-- **Pit-exit strip** — does it earn its space for the whole race, or only near a
-  stop? It's live from the third observed stop onward, which is always-true
+- **Radar range and handedness** — does 40 m feel right, does a car on your
+  gearbox (now overlapping the player mark by about half a blip) read clearly,
+  and does a car actually on your left appear on your left?
+- **Pit-exit strip** — does it earn its space for the whole race, or only near
+  a stop? It's live from the third observed stop onward, which is always-true
   information but not always a live decision.
-- **Traffic forecast** — do the three-lap horizon and the "this lap / next lap /
-  in N laps" granularity feel right against the gaps a real multiclass field
+- **Traffic forecast** — do the three-lap horizon and the "this lap / next lap
+  / in N laps" granularity feel right against the gaps a real multiclass field
   produces, rather than the demo's tight pack?
 - **Track map fidelity** — the outline is the *player's line*, not a surveyed
-  centreline, and it is drawn from whatever laps you happened to drive. Does a
-  real circuit come out recognisable, or does a wide moment leave a corner shaped
-  wrong until it's driven again? And is a 208 px square enough to place a rival
-  at a glance on a long track like Spa, where the whole lap has to fit?
+  centreline. Does a real circuit come out recognisable, or does a wide moment
+  leave a corner shaped wrong until it's driven again? And is 208 px enough to
+  place a rival on a long track like Spa?
 - **Push-or-save strip** — does a driver's natural burn variation reach the 6%
-  spread the fit requires often enough for the strip to appear when it's wanted?
-  If it usually needs you to have *already* been saving, the thresholds want
-  revisiting.
+  spread the fit requires often enough for the strip to appear when it's
+  wanted? If it usually needs you to have *already* been saving, the thresholds
+  want revisiting.
+- **The fuel bar and the delta emphasis at racing speed**, and chip contrast
+  over moving scenery rather than a flat backdrop.
+
+---
 
 ## Parked — good, but not core
 
-Real features both competitors ship, which fail the in-car decision test. They
-serve self-review and streaming, not the driver mid-race. Revisit once the core
-is strong.
+Real features competitors ship, which fail the in-car decision test. They serve
+self-review and streaming, not the driver mid-race. Revisit once the core is
+strong and the product is paid for.
 
 - **Input telemetry trace** (throttle/brake/steering).
-- **Lap-time log/graph** (stint review).
-- **Speed readout** — the car's own dashboard has a speedometer a glance away, so
-  a dedicated panel changes no decision. Cheap to add if a specific use turns up
-  (a pit-limiter cue *would* be a decision); as a bare speed block, parked.
+- **Lap-time log or graph** (stint review). Note that Phase 2.3's degradation
+  fit gives the *decision-shaped* half of this without the chart.
+- **Speed readout** — the car's own dashboard has a speedometer a glance away.
+  Cheap to add if a specific use turns up (a pit-limiter cue *would* be a
+  decision); as a bare speed block, parked.
+- **Post-session debrief.** Between-races user, different product.
 
 ## Non-goals — on purpose
 
-- **VR.** Off the table. (It would also mean a second rendering stack — WPF
-  layered windows can't reach an HMD — but the reason is focus, not difficulty.)
+- **VR.** Off the table; the reason is focus, not difficulty.
+- **Multi-sim.** Every sim added is a second telemetry model and a diluted
+  default, and the default is the product.
 - **Gimmick data blocks** — heart rate, G-force, boost box, overtake flashes.
-- **Full column-level customization.** The paid competitors sell it hard and
-  irDashies gives it away free — which settles it: a customization race has no
-  prize, and it was our anti-feature anyway. Every column here earns its place
-  and **the default *is* the product**. Subtractive show/hide toggles are fine;
-  a layout editor is not.
-- **Streaming toolkit** (Twitch chat, garage cover, scene tools, Stream Deck). A
-  different product for a different user.
-- **Team fuel sharing.** Needs accounts, a backend and invite management.
+- **Full column-level customization.** The paid competitors sell it and
+  irDashies gives it away free, which settles it. Subtractive show/hide toggles
+  are fine; a layout editor is not.
+- **Streaming toolkit** (Twitch chat, garage cover, scene tools, Stream Deck).
+- **Team fuel sharing.** Needs accounts, a backend and invite management —
+  Garage 61 and iRacePlan own that niche.
 - **Series/stats module, replay, driver tagging, tools manager.** Platform
-  features for the *between-races* user; this app serves the *in-the-car* one.
-
-## What shipped, and what it taught
-
-Landed — the reasoning that survives is in [FEATURES.md](FEATURES.md):
-
-| Shipped | The call behind it |
-|---|---|
-| **Standings pit status** | PIT takes over the Int column — Int is meaningless for a car in its box; Gap, which says where they rejoin, is kept. |
-| **Delta bar** | One reference (your session best), not a chooser — one number is the product. Holds the finished lap's figure 5s at the line, where the sim zeroes it exactly as it becomes worth reading. **Off by default**: it restates the sim's own black box, so it earns a standing panel only for drivers who want it always up. |
-| **Radar density pass** | Turned out to be a defect, not a spacing question: `PixelsPerMeter` was constant while range was a setting, so the canvas and the range disagreed everywhere. Scale now derives from range; the default range *is* the density control. |
-| **Radar unresolved geometry** | Lateral offset is inferred, so a car level with you lands on the centreline. A blip drawn closer than a car's width inside the overlap box is a position no two cars can occupy — the geometry saying *I don't know*. It defers to iRacing's `CarLeftRight` and dims, rather than drawing inference as confidently as measurement. |
-| **Configurable refresh rate** | The offered rates are exactly the divisors of iRacing's 60 Hz broadcast, so the number shown is the number delivered. A free-form slider would round and then lie. |
-| **Pit-exit projection** | Lane length isn't published, so the cost is *measured* — off the whole field's stops, because a figure that waits for your own first stop arrives after the decision. The strip states the loss it used, so it's falsifiable rather than oracular. |
-| **Traffic forecast** | Gap from the relative's own `EstTime` delta, closing rate from the sim's per-class pace, meeting point named by timing sector. Self-hides in single-class racing and beyond three laps — a warning you can't act on is noise. |
-| **Track map** | The gap both competitors filled with a track database, filled instead by walking the shape the radar already learns: a heading plus a distance is a step, so a lap of steps *is* the outline. No database means no missing circuit and nothing stale after a resurface — and the first lap, which the widget spends saying how much it has learned rather than drawing half a track. Cars are class-coloured dots and nothing else; at map scale a field of numbered marks is mush. |
-| **Push-or-save tradeoff** | Both ways out priced in seconds. What saving costs is regressed from the driver's own laps, and the fit is refused more often than it's offered (sign checked, outliers dropped, no reading past the observed burn range). No verdict: two numbers in the same unit are the sentence. |
-| **Defaults pass** | The default layout is the first impression, so it's the three readouts the sim doesn't give you — standings + relative + fuel — with the radar self-hiding. The track map joined the delta as opt-in: least decision-dense, and unlike the radar it doesn't hide itself. Same pass moved the fuel widget clear of the standings' right edge (`600` → `664`), which it had overlapped by ~40px on first run. |
-| **Multi-stop fuel honesty** | "Add" is what goes in at the next stop, and a stop takes at most a tankful — so it's capped at capacity and a `+1 stop` note says how many refuels still follow. Capacity, not the empty space right now: the fill lands at a future low-fuel stop. Naming 90 L into a 65 L tank was the bug; the count is `ceil(deficit / capacity) − 1`, and with no capacity from the SDK it degrades to the old uncapped figure. |
-| **Drag-to-resize** | The one place customization was the right answer, because it isn't customization — every competitor, paid and free, lets you size the thing, and a fixed 616px standings is a different widget on 1080p than on a 49" ultrawide. So: scale, don't reflow. The panel keeps its designed proportions and only its size changes, which keeps *the default is the product* intact while making the default fit. The grip is hidden until you hover the widget (racing, the mouse is nowhere near these panels), the band stops at 80% because that's where the smallest captions stop being readable rather than where the layout breaks, and the drag is measured from a fixed origin so running past the end of the band and coming back lands exactly where it should. |
-| **Subtractive rating-chip toggle** | The first *subtractive* content toggle, and the pattern the audit blessed: it **removes** what a driver doesn't act on, never rearranges what stays. One switch (on by default) hides the licence and iRating badges — and your own projected-iRating chip — across the standings *and* the relative, for the constituency that races better without rating numbers on screen. The columns close up so the driver names reclaim the width (the projected chip's tracker keeps running, so re-enabling is instant, not a lap behind). It keeps *the default is the product* intact because the default still shows everything; the toggle only ever takes away, so it can't become a column-picker by the back door. The sim's own class/licence *colours* are untouched. |
-| **Colour-blind palette** | One preset, not per-deficiency modes — the audit found the meaning-hues carry a *second* channel almost everywhere (glyph, sign, label), so a colour-blind driver loses salience, rarely information; the exceptions were the gain/loss pair (near-identical luminance, they collapse together), the fastest-lap, the lap tints and the radar glow. The preset re-points those onto CVD-robust values (gain/loss to teal/orange, glow to a protan-bright orange-red) and leaves the sim's own class/license colours alone. The design calls were made against **simulated** renders, not by eye, and the guarantee is a **tested invariant** (`Core.Theme.ColorVision`): the new pairs must read apart under deutan *and* protan, and beat the pair they replace. First mover — no mainstream overlay ships one. |
-
-Built and then withdrawn — these two are the live guidance:
-
-- **Catch/defend pace trend** — *shipped, now off by default behind
-  `ShowPaceTrend`.* The maths passes both tests; the **presentation** fails the
-  second. On the row it's a bare `▲ 0.2` with no unit and no referent, sat
-  between an iRating badge and a delta — one more number to decode. Parked behind
-  a toggle rather than deleted because the path is **fixable**: carry the unit or
-  referent on the row (`-0.4s/L`, or a form that reads as *closing*), or drop the
-  rate and keep only the laps-to-contact countdown, which needs no teaching.
-  Worth resolving against the delta column too — two signed numbers side by side
-  is the density problem, not just the label.
-- **Projected Safety Rating chip** — *built, then removed.* It shipped as
-  corners-per-incident (`▲ 49 CPI`) because iRacing has never published the
-  CPI-to-SR conversion. That reasoning held, and it was the problem: CPI isn't a
-  unit drivers think in, and the arrow was measured against a baseline only this
-  app knew. Deleted rather than toggled off, because unlike the badge and the
-  pace trend it had no fixable path, so the toggle would have been permanent —
-  the hedge "the default *is* the product" exists to avoid. The whole
-  implementation is intact at commit `7abef1b` and returns with a cherry-pick if
-  a better unit ever turns up.
-
-The rule those two settle: **a toggle is a staging area for something fixable,
-not a way to keep something that doesn't work.**
-
-## Market snapshot (July 2026)
-
-Corrected by the [July 2026 audit](AUDIT-2026-07.md): **irDashies** (free,
-open source) added — the first snapshot compared the paid tools only — and two
-uniqueness claims narrowed after checking them against the world. `·` = not
-verified. **CrewChief** sits outside the table (it draws nothing) but overlaps
-the strategy layer by voice and is free — the pit-exit row says how.
-
-| Capability | RaceLab | iOverlay | irDashies | Us |
-|---|---|---|---|---|
-| Standings / relative / fuel | ✅ | ✅ | ✅ | ✅ |
-| Positions gained vs the grid | ✅ | ✅ (column) | · | ✅ per class |
-| Proximity radar | ✅ (radar + bars) | spotter indicator | ✅ blind-spot monitor | ✅ corner-angled, learned geometry |
-| Track map | ✅ | ✅ (2 forms) | ✅ (2 forms) | ✅ learned from your own driving, **no track DB** |
-| Delta bar | ✅ | via columns | ✅ (+ sector delta) | ✅ vs your session best, held at the line |
-| Projected iRating | gain shown | gain shown | · | ✅ full zero-sum model |
-| Pit-exit position projection | ❌ | ❌ | ❌ | ✅ **only overlay that draws one** — learned lane cost, stated on the strip. CrewChief *speaks* an estimate on request, from a benchmark stop practised in advance; ours is field-learned, continuous, visual |
-| Traffic meeting-point forecast | ❌ | behind-only warning | behind-only warning | ✅ **(unique)** — names the lap *and* sector it reaches you |
-| Push-or-save fuel tradeoff | ❌ | ❌ | ❌ | ✅ **(unique)** — saving vs stopping, both in seconds |
-| Setup-file reminder | ❌ | ❌ | ❌ | ✅ **(unique)** |
-| Battle catch/defend forecast | ❌ | ❌ | ❌ | built **(unique)**, off by default — legibility |
-| Safety direction (CPI vs your baseline) | ❌ | ❌ | ❌ | built, then removed |
-| Rejoin indicator / slow-car-ahead | ❌ | ❌ | ✅ both | ❌ → needs research |
-| Weather widget | ✅ monitor | ❌ | ✅ (+ wind) | current temps/wetness only → a *forecast* strip is blocked (SDK doesn't publish the forecast); measured-trend version under research |
-| Per-session profiles | auto layouts | ✅ | · | ❌ → mid-term |
-| Input trace | ✅ | ✅ | ✅ | parked |
-| Lap-time graphs | ✅ (3 blocks) | ❌ | · | parked |
-| Gimmick blocks (heart rate, G-force, boost) | ✅ | ❌ | ❌ | non-goal |
-| Widget resize | ✅ | ✅ | ✅ drag + snapping | ✅ corner grip, scales without reflowing |
-| Column customization | ✅ | ✅ (core pitch) | ✅ resize/snap + driver tagging | non-goal — resize is not customization |
-| Colour-blind mode | ❌ | ❌ | ❌ | ✅ **(unique)** — one tested preset, first mover |
-| VR | ✅ (headline) | ✅ (Oculus) | · | non-goal |
-| Team fuel sharing | ✅ Pro | ✅ Pro | ❌ | non-goal — Garage 61 / iRacePlan own the endurance-team niche |
-| Streaming tools | ✅ | ✅ | ✅ OBS | non-goal |
-| Multi-sim | 7 sims | iRacing only | iRacing only | iRacing only, by design |
-| Price | free + €4.90/mo Pro | free + €2.50–4.95/mo Pro | free, open source | free |
+  features for the *between-races* user; this app serves the in-the-car one.
+- **Usage telemetry.** No analytics, no crash reporting home. The cost is real
+  and is accepted in [PRODUCT.md](PRODUCT.md#how-success-gets-measured-without-telemetry).
+</content>
+</invoke>
