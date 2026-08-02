@@ -118,6 +118,14 @@ public sealed record OverlaySettings
     /// <c>PaletteService</c>. Applied live, so toggling it needs no restart.</summary>
     public bool ColorBlindPalette { get; init; }
 
+    /// <summary>Whether the one-time welcome card has been seen. Not a preference
+    /// but a fact about this install, kept here because it's the one file that
+    /// survives an update — a second file for one boolean would be worse. Set
+    /// once, by <c>Core.Onboarding.FirstRunTracker</c>, and never read again
+    /// after that; a settings file written before it existed defaults to false,
+    /// so an existing user is shown the card once, which is the intent.</summary>
+    public bool HasSeenWelcome { get; init; }
+
     /// <summary>Whether a widget shows: the user's explicit choice if they've made
     /// one, otherwise the widget's default — on for most, off for the opt-in ones
     /// in <see cref="DefaultOffWidgets"/>.</summary>
