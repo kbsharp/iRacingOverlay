@@ -157,6 +157,12 @@ public sealed class SettingsService
     public void SetShowPaceTrend(bool showPaceTrend)
         => Update(_current with { ShowPaceTrend = showPaceTrend });
 
+    /// <summary>Records whether the standings and relative show the licence and
+    /// iRating chips. The <see cref="Changed"/> event drives the live
+    /// show/hide in both widgets.</summary>
+    public void SetShowRatingChips(bool showRatingChips)
+        => Update(_current with { ShowRatingChips = showRatingChips });
+
     /// <summary>Forgets every saved window position <b>and</b> per-widget size, so
     /// the next launch puts each widget back at its default corner at the shared UI
     /// scale. The recovery path for a layout that's been dragged somewhere unusable

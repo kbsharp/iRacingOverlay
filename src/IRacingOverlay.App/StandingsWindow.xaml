@@ -171,8 +171,9 @@
                             <!-- Collapses to zero when the badges are switched off. -->
                             <ColumnDefinition Width="{Binding ManufacturerColumnWidth}" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="46" />
-                            <ColumnDefinition Width="44" />
+                            <!-- Licence + iRating; close up with the chips, matching the rows. -->
+                            <ColumnDefinition Width="{Binding LicenseColumnWidth}" />
+                            <ColumnDefinition Width="{Binding RatingColumnWidth}" />
                             <ColumnDefinition Width="54" />
                             <ColumnDefinition Width="54" />
                             <ColumnDefinition Width="66" />
@@ -283,8 +284,9 @@
                                             <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="{Binding ManufacturerColumnWidth}" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="46" />
-                                            <ColumnDefinition Width="44" />
+                                            <!-- Licence + iRating; close up when the chips are off. -->
+                                            <ColumnDefinition Width="{Binding LicenseColumnWidth}" />
+                                            <ColumnDefinition Width="{Binding RatingColumnWidth}" />
                                             <ColumnDefinition Width="54" />
                                             <ColumnDefinition Width="54" />
                                             <ColumnDefinition Width="66" />
@@ -383,12 +385,14 @@
                                             </TextBlock.Style>
                                         </TextBlock>
 
-                                        <Border Grid.Column="6" Style="{StaticResource LicenseBadgeBackground}">
+                                        <Border Grid.Column="6" Style="{StaticResource LicenseBadgeBackground}"
+                                                Visibility="{Binding ShowRatingChips, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding License}"
                                                        Style="{StaticResource LicenseBadgeText}" />
                                         </Border>
 
-                                        <Border Grid.Column="7" Style="{StaticResource IRatingBadgeBackground}">
+                                        <Border Grid.Column="7" Style="{StaticResource IRatingBadgeBackground}"
+                                                Visibility="{Binding ShowRatingChips, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding IRatingText}"
                                                        Style="{StaticResource IRatingBadgeText}" />
                                         </Border>

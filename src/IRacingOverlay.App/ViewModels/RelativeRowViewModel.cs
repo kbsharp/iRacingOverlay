@@ -22,6 +22,11 @@ public sealed class RelativeRowViewModel : ObservableObject
     /// <summary>Width the trend column takes when it's switched on.</summary>
     private const double TrendColumnPixels = 52;
 
+    /// <summary>Widths the licence and iRating columns take when the chips are on;
+    /// they match the fixed column widths in RelativeWindow.xaml.</summary>
+    private const double LicenseColumnPixels = 44;
+    private const double RatingColumnPixels = 42;
+
     private static readonly Brush FallbackClassBrush = Brushes.Gray;
 
     private bool _isVisible;
@@ -43,6 +48,7 @@ public sealed class RelativeRowViewModel : ObservableObject
     private string _trendLapsText = string.Empty;
     private PaceTrendTone _trendTone;
     private bool _showPaceTrend = new OverlaySettings().ShowPaceTrend;
+    private bool _showRatingChips = new OverlaySettings().ShowRatingChips;
 
     public bool IsVisible
     {
@@ -179,6 +185,32 @@ public sealed class RelativeRowViewModel : ObservableObject
     /// a collapsed child still holds its column open otherwise.</summary>
     public GridLength TrendColumnWidth
         => ShowPaceTrend ? new GridLength(TrendColumnPixels) : new GridLength(0);
+
+    /// <summary>Whether this row carries the licence and iRating chips. On by
+    /// default - a subtractive toggle, see
+    /// <see cref="OverlaySettings.ShowRatingChips"/>.</summary>
+    public bool ShowRatingChips
+    {
+        get => _showRatingChips;
+        set
+        {
+            if (SetProperty(ref _showRatingChips, value))
+            {
+                OnPropertyChanged(nameof(LicenseColumnWidth));
+                OnPropertyChanged(nameof(RatingColumnWidth));
+            }
+        }
+    }
+
+    /// <summary>Licence and iRating column widths, zeroed when the chips are off so
+    /// the name column reclaims the space rather than leaving two gaps. Same reason
+    /// as <see cref="TrendColumnWidth"/>: a collapsed child still holds its column
+    /// open, so the width has to close too.</summary>
+    public GridLength LicenseColumnWidth
+        => ShowRatingChips ? new GridLength(LicenseColumnPixels) : new GridLength(0);
+
+    public GridLength RatingColumnWidth
+        => ShowRatingChips ? new GridLength(RatingColumnPixels) : new GridLength(0);
 
     public void Show(RelativeRow row, PaceTrend trend)
     {

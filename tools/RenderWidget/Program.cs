@@ -53,7 +53,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (!TryParseArgs(args, out var targets, out var outDir, out var colorBlind, out var grips, out var error))
+        if (!TryParseArgs(args, out var targets, out var outDir, out var colorBlind, out var grips, out var noRatingChips, out var error))
         {
             Console.Error.WriteLine(error);
             Console.Error.WriteLine($"Known targets: {string.Join(", ", AllTargets)}");
@@ -79,7 +79,7 @@ internal static class Program
             PaletteService.Apply(app.Resources, PaletteVariant.ColorBlindFriendly);
         }
 
-        var windows = BuildWindows(targets);
+        var windows = BuildWindows(targets, noRatingChips);
         if (windows.Count == 0)
         {
             Console.Error.WriteLine("Nothing to render.");
@@ -117,12 +117,14 @@ internal static class Program
         out string outDir,
         out bool colorBlind,
         out bool grips,
+        out bool noRatingChips,
         out string error)
     {
         targets = [];
         outDir = Path.Combine(Environment.CurrentDirectory, "out");
         colorBlind = false;
         grips = false;
+        noRatingChips = false;
         error = string.Empty;
 
         for (var i = 0; i < args.Length; i++)
@@ -138,6 +140,15 @@ internal static class Program
             if (arg == "--grips")
             {
                 grips = true;
+                continue;
+            }
+
+            // Renders the standings and relative with the licence/iRating chips
+            // switched off, so the subtractive toggle's collapsed layout can be
+            // reviewed rather than guessed at.
+            if (arg is "--no-rating-chips" or "--no-ratings")
+            {
+                noRatingChips = true;
                 continue;
             }
 
@@ -187,7 +198,7 @@ internal static class Program
     /// telemetry-driven view models. They're warmed together because the slow
     /// part is wall-clock demo laps, not the rendering.
     /// </summary>
-    private static List<(string Name, Window Window)> BuildWindows(List<string> targets)
+    private static List<(string Name, Window Window)> BuildWindows(List<string> targets, bool noRatingChips)
     {
         var results = new List<(string, Window)>();
 
@@ -197,7 +208,7 @@ internal static class Program
 
         if (telemetryTargets.Count > 0)
         {
-            results.AddRange(RenderTelemetryWidgets(telemetryTargets));
+            results.AddRange(RenderTelemetryWidgets(telemetryTargets, noRatingChips));
         }
 
         if (targets.Contains("settings"))
@@ -208,7 +219,7 @@ internal static class Program
         return results;
     }
 
-    private static List<(string Name, Window Window)> RenderTelemetryWidgets(List<string> targets)
+    private static List<(string Name, Window Window)> RenderTelemetryWidgets(List<string> targets, bool noRatingChips)
     {
         var results = new List<(string, Window)>();
 
@@ -219,14 +230,21 @@ internal static class Program
         DeltaViewModel? delta = null;
         TrackMapViewModel? trackMap = null;
 
+        // Applied before warm-up, not after: the standings rows only pick up the
+        // chip setting when a telemetry frame runs through ShowRow, so switching it
+        // on here means every warm-up frame renders the collapsed layout.
+        var chipSettings = new OverlaySettings { ShowRatingChips = !noRatingChips };
+
         if (targets.Contains("standings"))
         {
             standings = new StandingsViewModel("Demo");
+            standings.ApplySettings(chipSettings);
         }
 
         if (targets.Contains("relative"))
         {
             relative = new RelativeViewModel("Demo");
+            relative.ApplySettings(chipSettings);
         }
 
         if (targets.Contains("fuel"))

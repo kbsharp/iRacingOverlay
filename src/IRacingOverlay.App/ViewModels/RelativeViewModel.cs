@@ -23,6 +23,7 @@ public sealed class RelativeViewModel : OverlayViewModelBase
     private int _slotsPerSide = new WidgetTuning().RelativeSlotsPerSide;
     private TemperatureUnit _temperatureUnit = TemperatureUnit.Celsius;
     private bool _showPaceTrend = new OverlaySettings().ShowPaceTrend;
+    private bool _showRatingChips = new OverlaySettings().ShowRatingChips;
     private TelemetrySnapshot? _lastSnapshot;
 
     private string _sessionTypeText = "SESSION";
@@ -218,6 +219,7 @@ public sealed class RelativeViewModel : OverlayViewModelBase
     {
         _temperatureUnit = settings.Units.Temperature;
         _showPaceTrend = settings.ShowPaceTrend;
+        _showRatingChips = settings.ShowRatingChips;
 
         if (_slotsPerSide != settings.Tuning.RelativeSlotsPerSide)
         {
@@ -226,7 +228,7 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         }
         else
         {
-            ApplyPaceTrendVisibility();
+            ApplyRowSettings();
         }
 
         // Re-render the last frame so the temps and the new slot count appear
@@ -256,16 +258,18 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         }
 
         Rows = rows;
-        ApplyPaceTrendVisibility();
+        ApplyRowSettings();
     }
 
-    /// <summary>The column lives on the row, so the setting has to reach every slot -
-    /// including ones just rebuilt by a slot-count change.</summary>
-    private void ApplyPaceTrendVisibility()
+    /// <summary>The per-row toggles (catch/defend column, rating chips) live on the
+    /// row, so each setting has to reach every slot - including ones just rebuilt by
+    /// a slot-count change.</summary>
+    private void ApplyRowSettings()
     {
         foreach (var row in Rows)
         {
             row.ShowPaceTrend = _showPaceTrend;
+            row.ShowRatingChips = _showRatingChips;
         }
     }
 
@@ -296,7 +300,7 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         IncidentsText = SessionFormat.Incidents(snapshot.IncidentCount, incidentLimit);
         IncidentLevel = SessionFormat.IncidentLevel(snapshot.IncidentCount, incidentLimit);
 
-        IRating.Update(snapshot, _metadata);
+        IRating.Update(snapshot, _metadata, _showRatingChips);
 
         var flag = SessionFlagResolver.Resolve(snapshot.Flags);
         HasFlag = flag != SessionFlagState.None;

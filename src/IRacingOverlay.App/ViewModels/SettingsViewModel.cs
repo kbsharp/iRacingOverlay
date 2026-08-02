@@ -329,6 +329,19 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Whether the standings and relative show the licence and iRating
+    /// chips. On by default - unticking hides them in both widgets, live. See
+    /// <see cref="OverlaySettings.ShowRatingChips"/>.</summary>
+    public bool ShowRatingChips
+    {
+        get => _settings.Current.ShowRatingChips;
+        set
+        {
+            _settings.SetShowRatingChips(value);
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Unsubscribes from the settings service. The window is rebuilt each
     /// time it's opened, so without this every open would leave a live handler on
     /// a service that outlives it.</summary>
@@ -368,6 +381,7 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowSetupReminder));
             OnPropertyChanged(nameof(ShowManufacturerBadges));
             OnPropertyChanged(nameof(ShowPaceTrend));
+            OnPropertyChanged(nameof(ShowRatingChips));
             // Also driven from the tray, so keep the checkbox in step with it.
             OnPropertyChanged(nameof(ColorBlindPalette));
         }

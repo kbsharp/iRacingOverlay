@@ -40,6 +40,9 @@ public sealed class StandingsRowViewModel : ObservableObject
     private string _iRatingText = string.Empty;
     private Brush _classColorBrush = Brushes.Gray;
     private bool _showManufacturer;
+    // Default on to match OverlaySettings.ShowRatingChips; every row is set through
+    // ShowRow before it's shown, so this only covers a slot before its first update.
+    private bool _showRatingChips = true;
     private bool _hasManufacturer;
     private string _manufacturerText = string.Empty;
     private Geometry? _manufacturerMark;
@@ -183,6 +186,25 @@ public sealed class StandingsRowViewModel : ObservableObject
     public GridLength ManufacturerColumnWidth
         => _showManufacturer ? new GridLength(30) : new GridLength(0);
 
+    /// <summary>Whether the licence and iRating badges show on this row. On by
+    /// default - a subtractive toggle, see
+    /// <see cref="Core.Settings.OverlaySettings.ShowRatingChips"/>.</summary>
+    public bool ShowRatingChips
+    {
+        get => _showRatingChips;
+        private set => SetProperty(ref _showRatingChips, value);
+    }
+
+    /// <summary>Licence and iRating column widths, zeroed with the chips so the
+    /// driver name reclaims the space rather than leaving two holes. Matches the
+    /// fixed widths in StandingsWindow.xaml, and the caption band binds the same
+    /// widths on <see cref="StandingsViewModel"/>.</summary>
+    public GridLength LicenseColumnWidth
+        => _showRatingChips ? new GridLength(46) : new GridLength(0);
+
+    public GridLength RatingColumnWidth
+        => _showRatingChips ? new GridLength(44) : new GridLength(0);
+
     /// <summary>True when the badges are on <i>and</i> the car's manufacturer is
     /// known, so the badge shows.</summary>
     public bool HasManufacturer
@@ -263,9 +285,10 @@ public sealed class StandingsRowViewModel : ObservableObject
         HeaderPrefersDarkText = RatingFormat.PrefersDarkText(group.ClassColorHex);
     }
 
-    public void ShowRow(StandingsRow row, bool isAltRow, bool showManufacturer)
+    public void ShowRow(StandingsRow row, bool isAltRow, bool showManufacturer, bool showRatingChips)
     {
         _showManufacturer = showManufacturer;
+        ShowRatingChips = showRatingChips;
 
         IsHeader = false;
         IsRow = true;
@@ -289,6 +312,10 @@ public sealed class StandingsRowViewModel : ObservableObject
         // Both computed from fields above, so they need their own notifications.
         OnPropertyChanged(nameof(UsesManufacturerText));
         OnPropertyChanged(nameof(ManufacturerColumnWidth));
+        // The chip columns derive from ShowRatingChips (set above), so they need
+        // their own notifications too.
+        OnPropertyChanged(nameof(LicenseColumnWidth));
+        OnPropertyChanged(nameof(RatingColumnWidth));
         BestText = StandingsFormat.LapTime(row.BestLapSeconds);
         IsSessionBest = row.IsSessionBestLap;
         LastDeltaText = row.LastDeltaSeconds is { } d ? SessionFormat.Delta(d) : TelemetryFormat.Placeholder;

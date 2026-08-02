@@ -21,6 +21,7 @@ public sealed class StandingsViewModel : OverlayViewModelBase
 
     private int _maxPerClass = new WidgetTuning().StandingsMaxPerClass;
     private bool _showManufacturerBadges = new OverlaySettings().ShowManufacturerBadges;
+    private bool _showRatingChips = new OverlaySettings().ShowRatingChips;
 
     private SessionMetadata? _metadata;
     private string _sessionTypeText = "SESSION";
@@ -84,12 +85,25 @@ public sealed class StandingsViewModel : OverlayViewModelBase
     /// <summary>Whether the "CAR" caption above the badge column is shown.</summary>
     public bool ShowManufacturerBadges => _showManufacturerBadges;
 
+    /// <summary>Licence and iRating caption-band column widths, kept in step with the
+    /// rows' own <see cref="StandingsRowViewModel.LicenseColumnWidth"/> /
+    /// <see cref="StandingsRowViewModel.RatingColumnWidth"/> so the header and the
+    /// rows close up together when the chips are switched off.</summary>
+    public GridLength LicenseColumnWidth
+        => _showRatingChips ? new GridLength(46) : new GridLength(0);
+
+    public GridLength RatingColumnWidth
+        => _showRatingChips ? new GridLength(44) : new GridLength(0);
+
     public override void ApplySettings(OverlaySettings settings)
     {
         _maxPerClass = settings.Tuning.StandingsMaxPerClass;
         _showManufacturerBadges = settings.ShowManufacturerBadges;
+        _showRatingChips = settings.ShowRatingChips;
         OnPropertyChanged(nameof(ManufacturerColumnWidth));
         OnPropertyChanged(nameof(ShowManufacturerBadges));
+        OnPropertyChanged(nameof(LicenseColumnWidth));
+        OnPropertyChanged(nameof(RatingColumnWidth));
 
         // The rows themselves pick the change up on the next telemetry frame
         // (~66ms) - there's no cached snapshot to re-render here, and a stale
@@ -135,7 +149,7 @@ public sealed class StandingsViewModel : OverlayViewModelBase
             }
             else
             {
-                Items[i].ShowRow(plan[i].Row!, isAltRow: carRowIndex % 2 == 1, _showManufacturerBadges);
+                Items[i].ShowRow(plan[i].Row!, isAltRow: carRowIndex % 2 == 1, _showManufacturerBadges, _showRatingChips);
                 carRowIndex++;
             }
         }
@@ -153,7 +167,7 @@ public sealed class StandingsViewModel : OverlayViewModelBase
 
         LapCounterText = SessionFormat.LapCounter(snapshot.Lap, _metadata?.LapsForSession(snapshot.SessionNum));
 
-        IRating.Update(snapshot, _metadata);
+        IRating.Update(snapshot, _metadata, _showRatingChips);
 
         var carCount = 0;
         foreach (var car in snapshot.Cars)
