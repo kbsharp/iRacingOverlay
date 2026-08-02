@@ -5,8 +5,21 @@ against instead of re-derived from memory when planning new work. If this
 drifts from the code, the code wins — but please update this file in the same
 commit as the change that invalidates it.
 
-For setup/build/test commands, see [DEVELOPMENT.md](DEVELOPMENT.md). For the
-short pitch and prerequisites, see the [README](../README.md).
+**This file is the present tense.** What's planned is
+[ROADMAP.md](ROADMAP.md); *why* the product is shaped this way, including what
+was built and then deleted, is [DECISIONS.md](DECISIONS.md); the visual
+judgement behind the styling described here is [STYLE.md](STYLE.md); the
+commercial frame is [PRODUCT.md](PRODUCT.md). For setup, build and test
+commands see [DEVELOPMENT.md](DEVELOPMENT.md); for the short pitch and
+prerequisites, the [README](../README.md).
+
+**Six widgets:** [standings](#standings--standingswindow--standingsviewmodel--standingscalculator),
+[relative](#relative--relativewindow--relativeviewmodel--relativecalculator),
+[fuel](#fuel--fuelwindow--fuelviewmodel--fuelcalculator--fuelstrategycalculator--laptimetracker),
+[radar](#radar--radarwindow--radarviewmodel--coreradar),
+[track map](#track-map--trackmapwindow--trackmapviewmodel--coremap) and
+[delta](#delta--deltawindow--deltaviewmodel--coredeltadeltacalculator). The
+last two ship off by default.
 
 ## Widgets
 
@@ -342,10 +355,14 @@ the roster's `ClassEstLapTimeSeconds` when available, else a 120s fallback
 > lap toward what — sitting between an iRating badge and a delta that are also
 > small numbers. It has to be explained before it reads, which is the test the
 > removed safety chip failed in a louder way. Staged rather than deleted because
-> the fix is presentational, not conceptual; see
-> [ROADMAP.md](ROADMAP.md#what-shipped-and-what-it-taught) for what a
-> legible version needs. When off, the column collapses to zero width and the
-> name column reclaims the space.
+> the fix is presentational, not conceptual —
+> [DECISIONS.md](DECISIONS.md#catchdefend-pace-trend--off-by-default-pending-a-legible-form)
+> has the history and
+> [ROADMAP.md § 2.4](ROADMAP.md#24-projected-finishing-position--m) has the
+> plan: the same rate calculation drives a projected finishing position, which
+> needs no teaching, and the row column then either carries a unit or goes.
+> When off, the column collapses to zero width and the name column reclaims
+> the space.
 
 A delta says where someone is; the trend says where they will be. Each
 non-player row carries a compact forecast to the left of the delta:
@@ -423,15 +440,17 @@ roster in `IrsdkTelemetrySource.HandleSessionInfo` before it ever reaches
 NotInWorld`, e.g. not yet spawned) are excluded per-frame.
 
 **Known limitations:**
-- Class colouring is per-row, not grouped — there's no separate multiclass
-  standings view (that's a distinct roadmap item; the relative always shows
-  the nearest cars regardless of class).
+- Class colouring is per-row, not grouped — the relative always shows the
+  nearest cars regardless of class, which is the point of the widget; the
+  standings is where the field is grouped.
 - If the player's own car isn't found "in world" for a frame (e.g. between
   sessions), all rows are hidden rather than showing stale data.
 - Roster (names/numbers/iRating/license/class) only refreshes when the sim
   re-broadcasts session info; mid-session driver swaps may lag briefly.
-- No car manufacturer badge here yet — the standings has one (placeholder
-  stage); extending it to the relative is a roadmap item.
+- No manufacturer badge here — the standings has one, off by default. Whether
+  it belongs on the relative's six much denser rows is an open research
+  question, not a queued task
+  ([ROADMAP.md](ROADMAP.md#research-first)).
 
 ### Multiclass traffic forecast — `Core.Strategy.TrafficForecaster`
 
@@ -1563,8 +1582,12 @@ first one. Shared palette: `#262D38` fill, `#46525F` edge, `Accent` for the "on"
 state.
 
 **Known limitations:**
-- Scale is a fixed set of four steps, not free resizing (drag-to-resize is a
-  separate roadmap item).
+- The scale dropdown offers the seven presets plus whatever a corner drag has
+  landed on — free resizing lives on the widget itself, not here (see
+  [Drag-to-resize](#drag-to-resize--controlswidgetresizegrip--coresettingsscaledrag)).
+- Two settings still carry an `EXPERIMENTAL` chip (manufacturer badges, the
+  catch/defend trend column). Both are queued for resolution before 1.0 —
+  [ROADMAP.md § 1.7](ROADMAP.md#17-retire-both-experimental-chips--s-principled).
 - The window has no automated tests — it's WPF glue (see Test coverage). The model
   underneath it (`OverlaySettings`, `WidgetTuning`, `UnitPreferences`,
   `UnitFormat`) is fully covered. It was reviewed by rendering it offscreen via
@@ -1965,8 +1988,8 @@ on the content root (see the tray icon section).
 
 ## Test coverage
 
-726 xUnit tests, all in `IRacingOverlay.Core.Tests` (the `App` and
-`Infrastructure` projects are intentionally not unit tested — see
+**761 xUnit tests across 56 files**, all in `IRacingOverlay.Core.Tests` (the
+`App` and `Infrastructure` projects are intentionally not unit tested — see
 [DEVELOPMENT.md](DEVELOPMENT.md#testing-conventions)):
 
 | File | Covers |
@@ -2016,20 +2039,22 @@ on the content root (see the tray icon section).
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
 | `Theme/MeaningPaletteTests.cs` | Both variants define every signal; default matches the App.xaml hexes; colour-blind gain/loss and lap tints stay distinct under deutan+protan and beat the pair they replace; already-safe signals left unchanged; glow keeps three stops with a transparent edge |
+| `Cars/ManufacturerResolverTests.cs` | Brand-matching `CarPath`/`CarScreenName` to a `Manufacturer`; unrecognised cars resolving to `Unknown` |
+| `Standings/StartPositionTrackerTests.cs` | Latching each car's first-seen class position, race-sessions-only, per-car latching, late joiners, disconnect/return, session-change reset, overall-position fallback |
+| `Radar/RadarDangerTests.cs` | Grading each side 0–1: peak level-and-close, falloff past the lateral/longitudinal bounds, same-lane traffic ignored, unresolved cars graded as neighbouring-lane |
+| `Session/SessionMetadataTests.cs` | Roster/metadata defaults and lookups |
+| `Telemetry/SessionFlagResolverTests.cs` | One displayable flag from iRacing's simultaneous `SessionFlags` bits: personal flags outranking track flags, the priority order, caution bits reading as yellow, a plain green run showing nothing |
+| `Formatting/FuelStrategyFormatTests.cs` | Margin/add/save-to/stop-count rendering and placeholders |
+| `Settings/ScaleDragTests.cs` | The least-squares uniform scale from a two-axis drag, fixed-origin measurement, band clamping |
+| `Settings/SettingsLocationTests.cs` | Installed vs source-build folder selection |
+| `Settings/WidgetVisibilityTests.cs` | `ShouldShow(isEnabled, isSimConnected, hideWhenSimClosed)` across every combination |
+| `Demo/RacePresetsTests.cs` / `Demo/DemoFieldPlannerTests.cs` | The demo race presets and the largest-remainder split of a grid across their classes, guaranteeing every class and the player's class a seat |
 
-## Not yet implemented
+## What isn't here
 
-Tracked in [ROADMAP.md](ROADMAP.md) (summarised in the
-[README](../README.md#roadmap)): the [July 2026 audit](AUDIT-2026-07.md)'s
-queue — drag-to-resize, multi-stop fuel honesty — then a weather forecast
-strip, per-session-type settings profiles, and pinning the tray icon. (The
-defaults pass and the colour-blind friendly palette have since shipped.) A bare speed readout is parked
-(the car's own dashboard already shows speed). Extending the manufacturer badge
-to the relative — and a rejoin indicator / slow-car-ahead warning — is parked
-behind open research questions; the radar density pass,
-the pit-exit projection, the multiclass traffic forecast, the push-or-save
-tradeoff and the track map have since landed. The parked list and non-goals are
-recorded there too.
-
-(Click-through, running at Windows startup, and the settings surface itself have
-since landed — see [Settings](#settings--settingswindow--settingsviewmodel--coresettings).)
+Everything planned — with the reasoning, the phase it sits in and the research
+that gates it — lives in [ROADMAP.md](ROADMAP.md). Things that were built and
+then removed, and the rules that came out of removing them, live in
+[DECISIONS.md](DECISIONS.md). Neither list is duplicated here, deliberately:
+this file drifts from the code fastest when it also tries to describe code that
+doesn't exist.
