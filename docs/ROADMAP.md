@@ -49,19 +49,19 @@ illegibility isn't.**
 
 Reordered by the [July 2026 audit](AUDIT-2026-07.md) — first-impression and
 accessibility items first. Drag-to-resize, which led this list, has shipped, as
-has multi-stop honesty on the fuel widget; tray-icon pinning stays carried over.
+has multi-stop honesty on the fuel widget and the first **subtractive content
+toggle** (hide the licence/iRating chips); tray-icon pinning stays carried over.
+The weather forecast strip moved down to *Needs research first* — the SDK doesn't
+publish the forecast it would draw (see there).
 
-- **Weather forecast strip** *(mid-term)* — we show current temps and wetness;
-  with dynamic weather the decision-shaped question is "what's it doing in 20
-  minutes?", which is a tyre and pit call. irDashies shipping weather widgets
-  confirms the demand; ours stays a forecast, not current-conditions wallpaper.
 - **Per-session-type profiles** *(mid-term)* — the practice layout genuinely
   isn't the race layout. Grow the settings-profile idea with a session-type
   dimension. This — not column pickers — is the customization axis that fits
-  the product. The audit also blessed **subtractive content toggles** (first
-  candidate: hide the ratings chips, for drivers who race better without
-  rating anxiety on screen); toggles remove what a driver doesn't act on,
-  never rearrange what remains.
+  the product. The audit's other blessing, **subtractive content toggles**, has
+  landed its first case — hide the ratings chips, for drivers who race better
+  without rating numbers on screen (see the shipped table); toggles remove what
+  a driver doesn't act on, never rearrange what remains, so more can follow the
+  same rule.
 - **Sign the installer** *(distribution, when ambitions firm up)* —
   SmartScreen's "unknown publisher" is a trust tax on every download. The
   blocker is that certificates cost real money, not engineering.
@@ -71,6 +71,26 @@ has multi-stop honesty on the fuel widget; tray-icon pinning stays carried over.
 Passes the decision test, but an open question decides whether there's a feature
 at all — so the research comes before the build.
 
+- **Weather forecast strip.** The decision is real — with dynamic weather, "what's
+  it doing in 20 minutes?" is a tyre and pit call — but the data to answer it isn't
+  reachable. The blocker, confirmed August 2026: iRacing's in-sim black box shows a
+  multi-hour forecast, but **that forecast is not exposed to the SDK/API** — only
+  *current* conditions are (`TrackWetness`, `Precipitation`, `WeatherDeclaredWet`,
+  `AirTemp`, `TrackTempCrew`; `WeekendOptions` carries the *declared* setup
+  conditions, not a series). IRSDKSharper 1.1.9 models no forecast. So the
+  roadmap item as first written — read iRacing's forecast and draw it — cannot be
+  built; the forecast simply isn't there to read. ([iRacing weather](https://www.iracing.com/weather/),
+  [SDK docs](https://sajax.github.io/irsdkdocs/yaml/weekendinfo.html).) The one
+  honest version left is a **measured weather-trend strip**: track the conditions
+  the sim *does* publish over the session and show their observed direction —
+  "getting wetter" / "drying", track-temp falling 0.3 °C/min — cautiously
+  extrapolated. That's a forecast in the sense the two tests already bless
+  ("closing 0.3s/lap"): a prediction in owned units, checkable a few minutes later,
+  and it lives as a tested `Core` calculator. The open question is whether that
+  reduced version earns a panel, or whether a driver who can already feel the rain
+  starting doesn't need a strip to say so — answer it before building, not by
+  reasoning. Current temps/wetness already show on the relative header, so the bar
+  is "does the *trend* change a call the current reading doesn't?"
 - **Manufacturer badge on the relative.** It already ships on the standings, off
   by default, and moving it looks like half an hour of markup. Two things say
   otherwise. **(1)** `ManufacturerResolver` isn't exhaustive; an unrecognised car
@@ -161,6 +181,7 @@ Landed — the reasoning that survives is in [FEATURES.md](FEATURES.md):
 | **Defaults pass** | The default layout is the first impression, so it's the three readouts the sim doesn't give you — standings + relative + fuel — with the radar self-hiding. The track map joined the delta as opt-in: least decision-dense, and unlike the radar it doesn't hide itself. Same pass moved the fuel widget clear of the standings' right edge (`600` → `664`), which it had overlapped by ~40px on first run. |
 | **Multi-stop fuel honesty** | "Add" is what goes in at the next stop, and a stop takes at most a tankful — so it's capped at capacity and a `+1 stop` note says how many refuels still follow. Capacity, not the empty space right now: the fill lands at a future low-fuel stop. Naming 90 L into a 65 L tank was the bug; the count is `ceil(deficit / capacity) − 1`, and with no capacity from the SDK it degrades to the old uncapped figure. |
 | **Drag-to-resize** | The one place customization was the right answer, because it isn't customization — every competitor, paid and free, lets you size the thing, and a fixed 616px standings is a different widget on 1080p than on a 49" ultrawide. So: scale, don't reflow. The panel keeps its designed proportions and only its size changes, which keeps *the default is the product* intact while making the default fit. The grip is hidden until you hover the widget (racing, the mouse is nowhere near these panels), the band stops at 80% because that's where the smallest captions stop being readable rather than where the layout breaks, and the drag is measured from a fixed origin so running past the end of the band and coming back lands exactly where it should. |
+| **Subtractive rating-chip toggle** | The first *subtractive* content toggle, and the pattern the audit blessed: it **removes** what a driver doesn't act on, never rearranges what stays. One switch (on by default) hides the licence and iRating badges — and your own projected-iRating chip — across the standings *and* the relative, for the constituency that races better without rating numbers on screen. The columns close up so the driver names reclaim the width (the projected chip's tracker keeps running, so re-enabling is instant, not a lap behind). It keeps *the default is the product* intact because the default still shows everything; the toggle only ever takes away, so it can't become a column-picker by the back door. The sim's own class/licence *colours* are untouched. |
 | **Colour-blind palette** | One preset, not per-deficiency modes — the audit found the meaning-hues carry a *second* channel almost everywhere (glyph, sign, label), so a colour-blind driver loses salience, rarely information; the exceptions were the gain/loss pair (near-identical luminance, they collapse together), the fastest-lap, the lap tints and the radar glow. The preset re-points those onto CVD-robust values (gain/loss to teal/orange, glow to a protan-bright orange-red) and leaves the sim's own class/license colours alone. The design calls were made against **simulated** renders, not by eye, and the guarantee is a **tested invariant** (`Core.Theme.ColorVision`): the new pairs must read apart under deutan *and* protan, and beat the pair they replace. First mover — no mainstream overlay ships one. |
 
 Built and then withdrawn — these two are the live guidance:
@@ -210,7 +231,7 @@ the strategy layer by voice and is free — the pit-exit row says how.
 | Battle catch/defend forecast | ❌ | ❌ | ❌ | built **(unique)**, off by default — legibility |
 | Safety direction (CPI vs your baseline) | ❌ | ❌ | ❌ | built, then removed |
 | Rejoin indicator / slow-car-ahead | ❌ | ❌ | ✅ both | ❌ → needs research |
-| Weather widget | ✅ monitor | ❌ | ✅ (+ wind) | ❌ → forecast strip, mid-term |
+| Weather widget | ✅ monitor | ❌ | ✅ (+ wind) | current temps/wetness only → a *forecast* strip is blocked (SDK doesn't publish the forecast); measured-trend version under research |
 | Per-session profiles | auto layouts | ✅ | · | ❌ → mid-term |
 | Input trace | ✅ | ✅ | ✅ | parked |
 | Lap-time graphs | ✅ (3 blocks) | ❌ | · | parked |

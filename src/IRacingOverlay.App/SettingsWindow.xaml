@@ -621,6 +621,11 @@
                     </CheckBox>
                     <TextBlock Style="{StaticResource Hint}"
                                Text="Adds a column showing how fast each gap is closing or opening, and the laps until the battle lands. Off by default: the numbers are right but the column doesn't say what they are - a bare arrow and 0.2 has to be explained before it reads as seconds per lap." />
+
+                    <CheckBox Content="Driver licence and iRating chips"
+                              IsChecked="{Binding ShowRatingChips}" Margin="0,8,0,0" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Shows each driver's licence and iRating in the standings and relative, plus your own projected iRating for the race. On by default. Untick to hide them in both widgets - some drivers race better without rating numbers on screen, and the columns close up so the driver names get the room." />
                 </StackPanel>
             </Border>
 

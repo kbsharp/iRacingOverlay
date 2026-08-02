@@ -67,14 +67,18 @@ public sealed class IRatingChipViewModel : ObservableObject
         private set => SetProperty(ref _projected, value);
     }
 
-    public void Update(TelemetrySnapshot snapshot, SessionMetadata? metadata)
+    /// <param name="visible">False when the rating chips are switched off - the
+    /// tracker still runs (so re-enabling shows a current figure at once), but the
+    /// chip reports no value and collapses. See
+    /// <see cref="Core.Settings.OverlaySettings.ShowRatingChips"/>.</param>
+    public void Update(TelemetrySnapshot snapshot, SessionMetadata? metadata, bool visible = true)
     {
         var projection = _tracker.Update(snapshot, metadata);
 
-        HasValue = projection.HasValue;
+        HasValue = projection.HasValue && visible;
         IsFinal = projection.State == IRatingProjectionState.Final;
 
-        if (!projection.HasValue)
+        if (!HasValue)
         {
             return;
         }

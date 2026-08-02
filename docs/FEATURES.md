@@ -304,6 +304,10 @@ badge specifically):
   tiers a driver reads at a glance — class, license, "this is you" — and to the
   [projected-change chip](#projected-irating--iratingchipviewmodel--corerating),
   where green and red mean exactly one thing.
+- **Both chips hide together** via the subtractive `ShowRatingChips` toggle (on by
+  default; see *Settings*), which also collapses their columns and the session
+  strip's projected-iRating chip — for drivers who race better without rating
+  numbers on screen.
 - Both badges are **tint fill + a 1px edge in the same hue**. The edge is what
   makes them read as chips: at 16px tall a bare tint fill has no boundary and
   just looks like the text is sitting on a smudge. **On the player row** the
@@ -1482,7 +1486,7 @@ makes these numbers choosable.
 |---|---|
 | **Widgets** | Per widget: on/off, a scale override (the presets, plus whatever a corner drag has landed on), and click-through. |
 | **Units** | Fuel litres/gallons, temperature °C/°F, speed km/h / mph. |
-| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges and the relative's catch/defend trend column (both experimental, off by default). |
+| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges and the relative's catch/defend trend column (both experimental, off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
 | **General** | Start with Windows; only show widgets while iRacing is running; **Reset widget positions and sizes**. |
 
 - **An amber `EXPERIMENTAL` chip** marks a setting that's off by default because
@@ -1493,6 +1497,17 @@ makes these numbers choosable.
   label. The chip is only honest while the gap is **fixable**: a toggle is a
   staging area, not somewhere to park a feature that can never be finished —
   that one gets deleted, as the safety chip was.
+- **Rating chips are a subtractive toggle** (`OverlaySettings.ShowRatingChips`, on
+  by default). Unticking it hides, in both the standings and the relative, each
+  driver's licence and iRating badges *and* your own projected-iRating chip in the
+  session strip — the columns close up so the driver names reclaim the width, and
+  the projected-iRating chip collapses (its `IRatingTracker` keeps running, so
+  re-ticking shows a current figure at once rather than waiting for a lap). It's
+  the first *subtractive* content toggle: it removes what a driver doesn't act on
+  (a known constituency races better without rating numbers on screen) rather than
+  rearranging what stays, so it fits "the default *is* the product" — the default
+  still shows everything. Not experimental, so no amber chip. Applied live, no
+  restart. Distinct from the sim's own class/licence *colours*, which stay.
 - **Per-widget scale** overrides the shared tray scale for that widget only — a
   standings table and a radar rarely want the same size. Absent override = follow
   the shared scale. The dropdown is also where a size set by dragging a widget's

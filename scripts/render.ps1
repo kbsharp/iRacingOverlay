@@ -38,7 +38,11 @@ param(
 
     # Force the corner resize grips visible. They only appear on hover, and nothing
     # hovers anything in a headless render, so this is the only way to review them.
-    [switch] $Grips
+    [switch] $Grips,
+
+    # Render the standings and relative with the licence/iRating chips switched
+    # off, to review the subtractive toggle's collapsed layout. Pair with -OutDir.
+    [switch] $NoRatingChips
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +56,9 @@ if ($ColorBlind) {
 }
 if ($Grips) {
     $arguments += '--grips'
+}
+if ($NoRatingChips) {
+    $arguments += '--no-rating-chips'
 }
 if ($Targets) {
     $arguments += $Targets

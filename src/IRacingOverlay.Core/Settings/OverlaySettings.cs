@@ -92,6 +92,17 @@ public sealed record OverlaySettings
     /// on its own. See the roadmap entry for what a legible version needs.</summary>
     public bool ShowPaceTrend { get; init; }
 
+    /// <summary>Whether the standings and relative show each driver's licence and
+    /// iRating chips. On by default - they're part of the field picture. A
+    /// <b>subtractive</b> toggle: a known constituency races better without rating
+    /// numbers (and the projected-iRating gain/loss) on screen, so this removes
+    /// them - it never rearranges what stays. Off collapses both the per-row
+    /// licence/iRating badges and the session strip's projected-iRating chip in
+    /// both widgets; the columns close up so the driver name reclaims the space.
+    /// Defaults on, including for a settings file written before it existed, so
+    /// no one loses the chips they already had.</summary>
+    public bool ShowRatingChips { get; init; } = true;
+
     /// <summary>Whether widgets stay hidden while iRacing isn't running. On by
     /// default: with <see cref="RunAtStartup"/> set, the alternative is a set of
     /// always-on-top panels sitting over the desktop all day. Turn it off to

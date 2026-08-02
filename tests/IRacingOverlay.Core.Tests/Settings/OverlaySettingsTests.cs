@@ -148,6 +148,31 @@ public class OverlaySettingsTests
         Assert.True(OverlaySettingsSerializer.Deserialize(json).ShowPaceTrend);
     }
 
+    // The rating chips are a subtractive toggle: on by default (part of the field
+    // picture), and an existing settings file must keep them on - switching them
+    // off silently for someone who had them would be the exact loss the sparse-key
+    // rules exist to prevent.
+
+    [Fact]
+    public void ShowRatingChips_DefaultsToOn()
+        => Assert.True(new OverlaySettings().ShowRatingChips);
+
+    [Fact]
+    public void ShowRatingChips_AbsentFromExistingFile_StaysOn()
+    {
+        var restored = OverlaySettingsSerializer.Deserialize("""{ "scale": 1.0 }""");
+
+        Assert.True(restored.ShowRatingChips);
+    }
+
+    [Fact]
+    public void ShowRatingChips_SwitchedOff_RoundTrips()
+    {
+        var json = OverlaySettingsSerializer.Serialize(new OverlaySettings { ShowRatingChips = false });
+
+        Assert.False(OverlaySettingsSerializer.Deserialize(json).ShowRatingChips);
+    }
+
     // The telemetry poll rate defaults to 30 Hz - the radar's floor for smooth
     // motion - and a fresh settings object must carry that, not 0.
 

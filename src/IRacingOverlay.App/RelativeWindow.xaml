@@ -217,8 +217,11 @@
                                         <ColumnDefinition Width="24" />
                                         <ColumnDefinition Width="38" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="44" />
-                                        <ColumnDefinition Width="42" />
+                                        <!-- Licence and iRating chips; both collapse to 0
+                                             when the rating chips are switched off, so the
+                                             name column reclaims the width. -->
+                                        <ColumnDefinition Width="{Binding LicenseColumnWidth}" />
+                                        <ColumnDefinition Width="{Binding RatingColumnWidth}" />
                                         <!-- Collapses to 0 when the catch/defend column is
                                              switched off, so the name column reclaims it. -->
                                         <ColumnDefinition Width="{Binding TrendColumnWidth}" />
@@ -273,12 +276,14 @@
                                         </TextBlock.Style>
                                     </TextBlock>
 
-                                    <Border Grid.Column="4" Style="{StaticResource LicenseBadgeBackground}">
+                                    <Border Grid.Column="4" Style="{StaticResource LicenseBadgeBackground}"
+                                            Visibility="{Binding ShowRatingChips, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="{Binding License}"
                                                    Style="{StaticResource LicenseBadgeText}" />
                                     </Border>
 
-                                    <Border Grid.Column="5" Style="{StaticResource IRatingBadgeBackground}">
+                                    <Border Grid.Column="5" Style="{StaticResource IRatingBadgeBackground}"
+                                            Visibility="{Binding ShowRatingChips, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="{Binding IRatingText}"
                                                    Style="{StaticResource IRatingBadgeText}" />
                                     </Border>
