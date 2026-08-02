@@ -48,7 +48,7 @@ internal static class Program
     private static readonly string[] AllTargets =
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
          "fuel-multistop", "radar", "radar-danger", "radar-unresolved", "delta", "track-map",
-         "track-map-learning", "settings"];
+         "track-map-learning", "welcome", "settings"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -202,13 +202,18 @@ internal static class Program
     {
         var results = new List<(string, Window)>();
 
-        // The settings window isn't telemetry-driven, so it's built outside the
-        // demo session entirely.
-        var telemetryTargets = targets.Where(t => t != "settings").ToList();
+        // The settings window and the welcome card aren't telemetry-driven, so
+        // they're built outside the demo session entirely.
+        var telemetryTargets = targets.Where(t => t is not ("settings" or "welcome")).ToList();
 
         if (telemetryTargets.Count > 0)
         {
             results.AddRange(RenderTelemetryWidgets(telemetryTargets, noRatingChips));
+        }
+
+        if (targets.Contains("welcome"))
+        {
+            results.Add(("welcome", BuildWelcomeWindow()));
         }
 
         if (targets.Contains("settings"))
@@ -997,6 +1002,17 @@ internal static class Program
 
         return new IRacingOverlay.App.RadarWindow { DataContext = vm };
     }
+
+    /// <summary>
+    /// The one-time welcome card. Nothing about it is telemetry-driven - the
+    /// tracker decides *when* it's up, not what it says - so it renders straight
+    /// from a fresh view model.
+    /// </summary>
+    private static Window BuildWelcomeWindow()
+        => new IRacingOverlay.App.WelcomeWindow
+        {
+            DataContext = new WelcomeViewModel("Demo", alreadySeen: false),
+        };
 
     private static Window BuildSettingsWindow()
     {

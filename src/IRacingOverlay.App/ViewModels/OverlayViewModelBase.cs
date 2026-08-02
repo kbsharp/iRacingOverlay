@@ -42,7 +42,9 @@ public abstract class OverlayViewModelBase : ObservableObject
         private set => SetProperty(ref _isConnected, value);
     }
 
-    public void SetConnectionState(bool connected)
+    /// <summary>Virtual for the welcome card, which has to come down when the sim
+    /// goes away rather than just changing a status label.</summary>
+    public virtual void SetConnectionState(bool connected)
     {
         IsConnected = connected;
         ConnectionStatus = connected ? _connectedLabel : WaitingStatus;
