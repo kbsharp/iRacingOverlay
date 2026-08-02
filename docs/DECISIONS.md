@@ -89,6 +89,36 @@ panel and, unlike the radar, it doesn't hide itself. The same pass moved the
 fuel widget clear of the standings' right edge (`600` → `664`), which it had
 overlapped by ~40px on first run.
 
+### One card at first run, and only in the pits (shipped)
+
+A zero-config product still has to say that it's zero-config. The app used to
+appear and say nothing, which wasted the first thirty seconds of a pitch that
+is entirely *the decisions are already made* — and, worse, left the surfaces
+that hide themselves (the radar, all three strategy strips) looking like
+widgets that don't work. "A panel you can't see isn't a broken one" is a
+sentence the product needed to say out loud exactly once.
+
+Not a tour, not a wizard, not a settings walk-through: one card, three points,
+one button. The alternative — a stepped introduction to a six-panel overlay —
+would be a bigger act of configuration than the app itself asks for.
+
+**The rule that shaped the code is when it may appear.** It is offered only
+before the driver first leaves the pits, and never again in that run of the
+app. The tempting version — "show it whenever they're stopped and haven't seen
+it" — puts a card over the middle of the screen at a mid-race stop, on top of
+the fuel and pit-exit panels being read to make that stop's decision. Same
+principle as the trial nag in [ROADMAP § 1.3](ROADMAP.md#13-licence-key-and-trial--sm):
+an overlay that interrupts a session has failed at being an overlay. Launching
+mid-session therefore shows nothing at all, and the card is still owed at the
+next launch.
+
+Two smaller calls follow from that. It counts as read after 30 seconds on
+screen as well as on the button, so "never again" doesn't depend on the user
+finding the button — a card they read and drove away from shouldn't come back.
+And it's `ShowActivated="False"`: it's the only window the app raises while the
+sim is already running, and activating a topmost window over a fullscreen game
+is how you get alt-tabbed out of one.
+
 ### One sim, on purpose
 
 RaceLab covers seven. Every sim added is a second telemetry model, a second set

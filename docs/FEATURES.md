@@ -1203,6 +1203,56 @@ needs no learning.
   exercisable without the sim; it reports "not valid" on lap 1 and in the pits,
   as the sim does.
 
+## First run
+
+### Welcome card — `WelcomeWindow` / `WelcomeViewModel` / `Core.Onboarding.FirstRunTracker`
+
+One dismissible card, shown once, in the pits. The app used to appear and say
+nothing at all, which for a product whose pitch is *the decisions are already
+made* wasted the first thirty seconds — and left three self-hiding surfaces
+(the radar and all three strategy strips) looking broken rather than idle.
+
+The card says three things: which panels are up and how to move and resize
+them; that the radar and the strategy calls come and go on their own, so a
+panel you can't see isn't a broken one; and that everything else is in the tray
+icon, which Windows hides behind the `^` chevron.
+
+**When it shows.** `FirstRunTracker` (pure, tested) is fed every telemetry
+frame:
+
+- Only while the player is **in the pits** — on pit road, in their box, or not
+  in the car at all (garage, grid screen, spectating). A frame with no entry
+  for the player car counts as out of the car.
+- **Never after they have left the pits**, for the rest of that run of the
+  app. This is the rule that matters: it means the card cannot appear at a
+  mid-race stop, on top of the panels being read to decide what to do at that
+  stop. Launching the overlay mid-session simply shows nothing, and the card is
+  still owed at the next launch.
+- Once **dismissed**, or once it has been on screen for 30 seconds of session
+  time, it is done permanently — `OverlaySettings.HasSeenWelcome`, so it
+  survives updates like the rest of the layout. The 30-second auto-dismiss is
+  what makes "never again" independent of the user finding the button. Frame
+  gaps over 5 seconds (a paused sim, a session change) don't count as reading
+  time.
+- The sim closing takes the card down without spending it (`Suspend`).
+
+**Shape.** Centred on the primary display's work area rather than parked in a
+corner — the one window in the app meant to be *read* — at the widgets' panel
+material and 6px radius, with 12px body copy instead of row text. It is
+`ShowActivated="False"`: it's the only window the app raises while the sim is
+already running, and activating a topmost window over a fullscreen game is how
+you get alt-tabbed out of one. Its position isn't persisted; it re-centres
+whenever it appears or the UI scale resizes it.
+
+**Wiring.** It joins the widget list (so it gets telemetry and the shared UI
+scale) as `ShowsOnDemand`, which excludes it from the settings pass, the tray
+toggles and layout persistence — the composition root shows and hides it from
+the view model's `CardVisibilityChanged`. The window is only built at all when
+the card is owed, so after the first run it doesn't exist. Demo mode always
+builds it, since the demo driver is on track from the first frame and the dev
+panel's *Show welcome card* is the only way to see it in a running app;
+`render.ps1 welcome` is the other.
+
 ## Telemetry & session data (`Core.Telemetry`, `Core.Session`)
 
 **`TelemetrySnapshot`** — one frame, normalised to the overlay's units
@@ -1590,7 +1640,7 @@ state.
   [Drag-to-resize](#drag-to-resize--controlswidgetresizegrip--coresettingsscaledrag)).
 - Two settings still carry an `EXPERIMENTAL` chip (manufacturer badges, the
   catch/defend trend column). Both are queued for resolution before 1.0 —
-  [ROADMAP.md § 1.7](ROADMAP.md#17-retire-both-experimental-chips--s-principled).
+  [ROADMAP.md § 1.6](ROADMAP.md#16-retire-both-experimental-chips--s-principled).
 - The window has no automated tests — it's WPF glue (see Test coverage). The model
   underneath it (`OverlaySettings`, `WidgetTuning`, `UnitPreferences`,
   `UnitFormat`) is fully covered. It was reviewed by rendering it offscreen via
@@ -1671,8 +1721,9 @@ corners.
   existing layouts survive the split — and a dev copy simply starts from defaults
   the first time. Contents:
   the shared `Scale`, a `WindowPosition` per widget, the per-widget
-  enabled/scale/click-through maps, `Units`, `Tuning`, `RunAtStartup` and
-  `HideWhenSimClosed`. Every
+  enabled/scale/click-through maps, `Units`, `Tuning`, `RunAtStartup`,
+  `HideWhenSimClosed` and `HasSeenWelcome` (the one entry that isn't a
+  preference — see *Welcome card*). Every
   per-widget map is keyed by `WidgetIds` (whose values are the window type names
   the original layout code used, kept verbatim so existing files still restore)
   and is **sparse**: an absent key means the default, so adding a widget can't
@@ -1711,6 +1762,7 @@ control in live mode and doesn't appear there.
 | **Toggle player pit** | Flags the player's own row as pitting (surface `InPitStall`), to check the PIT badge and opacity dimming on the player's row specifically. |
 | **Cycle session** | Steps Practice → Open Qualify → Race → (wraps), each with its matching setup file, bumping the session number so the setup reminder's flash re-triggers. Resets the "modified" flag, matching a freshly loaded setup. |
 | **Toggle setup modified** | Flags the loaded setup as modified, to check the setup strip's "MOD" tag. |
+| **Show welcome card** | Pins the one-time first-run card up regardless of where the demo driver is. The card only ever appears before the driver first leaves the pits and the demo player is on track from the first frame, so this is the only way to see it in a running app rather than in a render. "Got it" unpins and dismisses it as it would for a real user. |
 | **Cycle radar** | Steps Clear → CarLeft → CarRight → CarLeftRight → TwoCarsLeft → TwoCarsRight → (wraps), to check the radar's first-lap spotter fallback (the positional radar itself is driven by the demo track shape, always on once the map is learned). |
 
 Implementation: `SimulatedTelemetrySource` implements `IDemoControls`
@@ -1998,7 +2050,7 @@ on the content root (see the tray icon section).
 
 ## Test coverage
 
-**761 xUnit tests across 56 files**, all in `IRacingOverlay.Core.Tests` (the
+**824 xUnit tests across 58 files**, all in `IRacingOverlay.Core.Tests` (the
 `App` and `Infrastructure` projects are intentionally not unit tested — see
 [DEVELOPMENT.md](DEVELOPMENT.md#testing-conventions)):
 
@@ -2015,6 +2067,7 @@ on the content root (see the tray icon section).
 | `Rating/IRatingCalculatorTests.cs` | Elo model: even-field win/loss symmetry, expected-finish ≈ zero change, zero-sum across the field, stronger-field win pays more, underdog vs favourite, pairwise probabilities summing to every pairing once, small-field and out-of-range guards |
 | `Rating/IRatingTrackerTests.cs` | Race behaviour: practice/qualifying suppressed, grid-order suppressed until a lap is complete, own-class-only field, disconnects held in the field size while positions are inherited, retirements ordered by laps completed, live under the checkered until the player crosses the line, capture at the flag surviving an emptying grid, capture on leaving the world, session-change reset, stability across repeated frames |
 | `Setup/SetupReminderTrackerTests.cs` | Race/Qualify type detection, flash window timing and boundary, session-change restart, first-frame-mid-session behaviour |
+| `Onboarding/FirstRunTrackerTests.cs` | The welcome card's one showing: in the pits only, nothing once the driver has gone out (and nothing at a later stop), already-seen never shows, the auto-dismiss boundary, frame gaps and rewound session time not counted as reading time, suspend/resume, dismiss |
 | `Formatting/SessionFormatTests.cs` | Time/IRating/delta/wetness/temperature formatting |
 | `Formatting/TelemetryFormatTests.cs` | Gear, kph conversion, liters/laps placeholders |
 | `Formatting/PaceTrendFormatTests.cs` | Gap-direction arrow, unsigned rate, laps-to-contact rounding and suppression, gain/threat/neutral tone |

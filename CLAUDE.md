@@ -13,6 +13,10 @@ plus the setup reminder that flashes for the first minute of Qualify/Race),
 a track shape learned from your own driving), **track map** (no track database)
 and **delta**. The last two ship off by default.
 
+A one-time **welcome card** greets a new user in the pits and is never seen
+again — it may only appear before the driver first leaves the pit lane, so it
+can't land over a mid-race stop.
+
 The theme is near-opaque with a top-lit panel material, soft 6px corners and a
 warm glow on your own row; a tray-menu UI-scale control sizes every widget
 together, and each widget has a corner resize grip. An opt-in colour-blind

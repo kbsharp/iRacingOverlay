@@ -94,6 +94,10 @@ trigger a check anytime from the tray's **Check for updates**.
 
 ## Using it
 
+- **The first time you sit in the car**, a card appears in the middle of the
+  screen naming the panels that are up and pointing at the tray icon. Press
+  *Got it* and it's gone for good — it never appears once you're out on track,
+  and never comes back at a pit stop.
 - **Control the app from the system tray icon**, not the terminal: tick or
   untick each widget, set the **UI scale** (80–200%, every widget together),
   choose a **refresh rate**, open **Settings…**, or Exit. Windows hides new tray
