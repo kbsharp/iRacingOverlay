@@ -1,3 +1,4 @@
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Rating;
 using IRacingOverlay.Core.Settings;
 
@@ -189,6 +190,51 @@ public class OverlaySettingsSerializerTests
 
         Assert.Equal(200, settings.Tuning.RadarRangeMeters);
         Assert.Equal(1, settings.Tuning.RelativeSlotsPerSide);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesHotkeys()
+    {
+        var original = new OverlaySettings
+        {
+            Hotkeys = HotkeyMap.With(null, HotkeyActions.AllWidgets, new HotkeyBinding(
+                HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x78)),
+        };
+
+        var restored = OverlaySettingsSerializer.Deserialize(OverlaySettingsSerializer.Serialize(original));
+
+        Assert.Equal("Ctrl+Alt+F9", restored.Hotkeys[HotkeyActions.AllWidgets]);
+        Assert.Equal(new HotkeyBinding(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x78),
+            restored.HotkeyFor(HotkeyActions.AllWidgets));
+    }
+
+    [Fact]
+    public void Deserialize_HandEditedHotkeys_KeepsOnlyWhatCanBeRegistered()
+    {
+        var json = """
+            {
+              "hotkeys": {
+                "AllWidgets": "alt+ctrl+f9",
+                "RelativeWindow": "F10",
+                "MadeUpWindow": "Ctrl+Alt+F11"
+              }
+            }
+            """;
+
+        var settings = OverlaySettingsSerializer.Deserialize(json);
+
+        Assert.Equal("Ctrl+Alt+F9", Assert.Contains(HotkeyActions.AllWidgets, settings.Hotkeys));
+        Assert.Null(settings.HotkeyFor(WidgetIds.Relative));
+        Assert.Single(settings.Hotkeys);
+    }
+
+    [Fact]
+    public void Deserialize_NoHotkeys_BindsNothing()
+    {
+        var settings = OverlaySettingsSerializer.Deserialize("""{ "scale": 1.0 }""");
+
+        Assert.Empty(settings.Hotkeys);
+        Assert.Null(settings.HotkeyFor(HotkeyActions.AllWidgets));
     }
 
     /// <summary>

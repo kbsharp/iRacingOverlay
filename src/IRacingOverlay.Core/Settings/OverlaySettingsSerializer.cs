@@ -1,4 +1,5 @@
 using System.Text.Json;
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Rating;
 using IRacingOverlay.Core.Telemetry;
 
@@ -43,6 +44,10 @@ public static class OverlaySettingsSerializer
                 Windows = parsed.Windows ?? new Dictionary<string, WindowPosition>(),
                 EnabledWidgets = parsed.EnabledWidgets ?? new Dictionary<string, bool>(),
                 ClickThroughWidgets = parsed.ClickThroughWidgets ?? new Dictionary<string, bool>(),
+                // Anything unregisterable in the file - an unknown action, a chord
+                // that doesn't parse, the same chord twice - is dropped rather than
+                // carried, so what's left is exactly what will be bound.
+                Hotkeys = HotkeyMap.Sanitize(parsed.Hotkeys),
                 // Per-widget scales go through the same band as the global one, so
                 // a hand-edited 0.01 can't shrink one widget out of existence.
                 WidgetScales = SanitizeScales(parsed.WidgetScales),
