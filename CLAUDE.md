@@ -1,14 +1,37 @@
 # iRacing Overlay — working guide
 
-Lightweight, always-on-top WPF telemetry overlay for iRacing. MVP scope: build
-small, but leave clean seams to scale. Widgets so far: standings (full
-class-grouped field), relative (compact glance widget), fuel, setup (flashes
-for the first minute of Qualify/Race as a reminder), radar (blind-spot
-proximity, built on iRacing's own CarLeftRight spotter signal). The theme is
-near-opaque with a top-lit panel material, soft 6px corners and a warm glow on
-your own row (RaceLab/LMU-style, with a touch more depth); a tray-menu UI-scale
-control sizes every widget together. A system tray icon controls the app; demo
-mode also shows a dev control panel.
+Lightweight, always-on-top WPF telemetry overlay for iRacing — **a race
+engineer, not a dashboard**. Zero-config and opinionated: the default *is* the
+product, and the differentiator is the strategy layer (pit-exit projection,
+push-or-save, multiclass traffic forecast) that no other overlay draws. Heading
+for a paid 1.0; see [docs/PRODUCT.md](docs/PRODUCT.md).
+
+Six widgets: **standings** (full class-grouped field), **relative** (compact
+glance widget, with the traffic forecast strip), **fuel** (strategy calculator,
+plus the setup reminder that flashes for the first minute of Qualify/Race),
+**radar** (blind-spot proximity, built on iRacing's own CarLeftRight signal plus
+a track shape learned from your own driving), **track map** (no track database)
+and **delta**. The last two ship off by default.
+
+The theme is near-opaque with a top-lit panel material, soft 6px corners and a
+warm glow on your own row; a tray-menu UI-scale control sizes every widget
+together, and each widget has a corner resize grip. An opt-in colour-blind
+palette re-points the meaning-hues under a tested CVD invariant. A system tray
+icon controls the app; demo mode also shows a dev control panel.
+
+## The docs, and which one to touch
+
+- [README](README.md) — the pitch, install, usage.
+- [docs/FEATURES.md](docs/FEATURES.md) — what the code does **now**.
+- [docs/ROADMAP.md](docs/ROADMAP.md) — what's next, in phases. Delete an entry
+  when it ships; don't keep a "done" pile.
+- [docs/DECISIONS.md](docs/DECISIONS.md) — **why** the product is shaped this
+  way, including what was built and then deleted. Shipped reasoning lands here.
+- [docs/STYLE.md](docs/STYLE.md) — the visual language and the queued moves.
+- [docs/PRODUCT.md](docs/PRODUCT.md) — audience, market, pricing, trust.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — the dev workflow.
+- [docs/AUDIT-2026-07.md](docs/AUDIT-2026-07.md) — a dated snapshot. Don't edit
+  it; write a new dated audit instead.
 
 ## Build & run
 
@@ -32,12 +55,12 @@ owns that, in one place.
   the tree in a state that doesn't build or has failing tests.
 - **Tests.** Any logic in `Core` gets xUnit coverage. Bug fixes get a regression test.
   UI/SDK glue is exempt — that's why the logic lives in `Core` (see below).
-- **Docs.** README changes when run steps, widgets, or prerequisites change.
-  [docs/FEATURES.md](docs/FEATURES.md) changes whenever a widget's fields,
-  calculations, thresholds, or limitations change — it's the canonical "what does
-  this app currently do" reference, so it must stay accurate, not aspirational.
-  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) changes when the dev workflow itself
-  changes (new commands, new conventions, new gotchas).
+- **Docs.** See the doc map above for which file. In short: FEATURES.md in the
+  *same commit* as anything that invalidates it (it must stay accurate, not
+  aspirational); the shipped ROADMAP entry deleted and its surviving reasoning
+  moved to DECISIONS.md; STYLE.md for any visual change. Don't restate the same
+  thing in two docs — cross-link instead. That duplication is what made the
+  previous roadmap drift.
 - **Commit** in feature-sized chunks, conventional-commit style
   (`feat(core):`, `fix(app):`, `docs:`), each commit building green. **Always
   commit finished changes** without waiting to be asked — this is standing
@@ -158,8 +181,13 @@ Clean-architecture-lite; dependencies point inward, `App → Infrastructure → 
 
 ## Behaviour
 
-- MVP scope: minimal but extensible. Proceed on reversible work without asking; stop for
-  destructive or scope-changing decisions.
+- Scope: minimal but extensible, heading for a paid 1.0. Proceed on reversible work
+  without asking; stop for destructive or scope-changing decisions.
+- **Three tests before any feature** ([ROADMAP](docs/ROADMAP.md#how-something-gets-on-this-list)):
+  does it change a decision the driver makes in the car; is it in a unit the driver
+  already has and can they tell when it's wrong; can it be measured rather than
+  modelled. A toggle is a staging area for something fixable, never a way to keep
+  something that doesn't work.
 - I can't see the rendered WPF UI from a headless session — but `.\scripts\render.ps1`
   writes every widget to `out\*.png`, and I can look at those. **Do that on any styling
   change** rather than guessing; it's the highest-value habit in this repo. Screen-capturing
