@@ -323,8 +323,24 @@ from the builder rather than mutating it, so **keep new layout logic in the
 builder** — a formula added back inline here is untested again.
 
 What genuinely can't move out is the timer, the `_gate`/`_tickGate` locking and
-the event plumbing. For a change to *those*, soak the running app (`run-demo.ps1`)
-and hammer the dev-panel buttons — a lock bug won't show up in a render.
+the event plumbing. That remainder has its own harness — no longer throwaway:
+
+```powershell
+.\scripts\soak-demo.ps1            # ~6s; -Seconds 30 when chasing something intermittent
+```
+
+It drives the dev controls from four threads at once while the timer runs,
+including the drain-to-floor-then-regrow walk, and checks every delivered
+snapshot (contiguous `CarIdx`, the player present, exactly one P1, no NaN
+fractions or negative gaps). A few seconds covers every field size from 3 to 40
+and all seven race types. It exits non-zero on a failure, and the seed is fixed
+so one is reproducible.
+
+A tick failure no longer takes the app down with it. `Tick` runs on a thread-pool
+timer callback, where an unhandled exception would kill the process silently —
+which is exactly how the bug above presented. It's now caught and reported once
+through `ErrorOccurred`, which the composition root already turns into
+"Telemetry error" on every widget plus a stack trace in the debug output.
 
 ## Adding a new widget
 
