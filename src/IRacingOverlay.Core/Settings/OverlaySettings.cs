@@ -1,3 +1,4 @@
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Telemetry;
 
 namespace IRacingOverlay.Core.Settings;
@@ -57,6 +58,15 @@ public sealed record OverlaySettings
     /// key = interactive, since a click-through widget can't be dragged.</summary>
     public IReadOnlyDictionary<string, bool> ClickThroughWidgets { get; init; }
         = new Dictionary<string, bool>();
+
+    /// <summary>Global hotkeys, as action key → chord string
+    /// (<c>"AllWidgets": "Ctrl+Alt+F9"</c>). Empty by default: these are
+    /// registered system-wide, so the app takes a chord away from every other
+    /// program on the machine only when the user has asked for one by name. See
+    /// <see cref="HotkeyMap"/> for the reading and writing, and
+    /// <see cref="HotkeyBinding"/> for what a chord may contain.</summary>
+    public IReadOnlyDictionary<string, string> Hotkeys { get; init; }
+        = new Dictionary<string, string>();
 
     /// <summary>Display units. Conversion happens at format time only.</summary>
     public UnitPreferences Units { get; init; } = new();
@@ -143,4 +153,9 @@ public sealed record OverlaySettings
     /// click-through.</summary>
     public bool IsClickThrough(string widgetId)
         => ClickThroughWidgets.TryGetValue(widgetId, out var value) && value;
+
+    /// <summary>The chord bound to an action, or null if it has none (or the
+    /// one in the file can't be registered).</summary>
+    public HotkeyBinding? HotkeyFor(string action)
+        => HotkeyMap.TryGet(Hotkeys, action, out var binding) ? binding : null;
 }
