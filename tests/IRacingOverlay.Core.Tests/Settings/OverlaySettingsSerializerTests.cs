@@ -81,6 +81,7 @@ public class OverlaySettingsSerializerTests
             Units = new UnitPreferences { Fuel = FuelUnit.Gallons, Temperature = TemperatureUnit.Fahrenheit },
             Tuning = new WidgetTuning { RadarRangeMeters = 80, RelativeSlotsPerSide = 4 },
             RunAtStartup = true,
+            HasSeenWelcome = true,
         };
 
         var restored = OverlaySettingsSerializer.Deserialize(OverlaySettingsSerializer.Serialize(original));
@@ -93,6 +94,7 @@ public class OverlaySettingsSerializerTests
         Assert.Equal(80, restored.Tuning.RadarRangeMeters);
         Assert.Equal(4, restored.Tuning.RelativeSlotsPerSide);
         Assert.True(restored.RunAtStartup);
+        Assert.True(restored.HasSeenWelcome);
     }
 
     [Fact]
@@ -118,6 +120,9 @@ public class OverlaySettingsSerializerTests
         Assert.Equal(new UnitPreferences(), settings.Units);
         Assert.Equal(new WidgetTuning(), settings.Tuning);
         Assert.False(settings.RunAtStartup);
+        // A file written before the welcome card existed belongs to someone who has
+        // never seen it, so they get it - the flag is state, not a preference.
+        Assert.False(settings.HasSeenWelcome);
         // Absent from an old file, the poll rate must land on the 30 Hz default,
         // not the 0 an int property would deserialize to and then sanitize to 10.
         Assert.Equal(30, settings.TelemetryRefreshHz);

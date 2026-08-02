@@ -118,6 +118,14 @@ public sealed record OverlaySettings
     /// <c>PaletteService</c>. Applied live, so toggling it needs no restart.</summary>
     public bool ColorBlindPalette { get; init; }
 
+    /// <summary>Whether the first-run welcome card has done its job. Not a
+    /// preference - it's the one piece of state in here rather than a choice, and
+    /// it only ever goes from false to true. False on a fresh install (and on any
+    /// settings file written before the card existed, which is right: those users
+    /// have never seen it either). See <c>Core.Onboarding.FirstRunGate</c> for when
+    /// it flips.</summary>
+    public bool HasSeenWelcome { get; init; }
+
     /// <summary>Whether a widget shows: the user's explicit choice if they've made
     /// one, otherwise the widget's default — on for most, off for the opt-in ones
     /// in <see cref="DefaultOffWidgets"/>.</summary>
