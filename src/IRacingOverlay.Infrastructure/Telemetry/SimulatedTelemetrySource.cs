@@ -13,12 +13,10 @@ namespace IRacingOverlay.Infrastructure.Telemetry;
 public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
 {
     private const int PlayerIdx = 0;
-    private const double PlayerLapSeconds = 15;  // short laps so estimates appear fast
     private const float StartingFuelLiters = 45f;
     private const float TankCapacityLiters = 65f;
     private const float CriticalFuelLiters = 2f;
     private const float BaseLitersPerLap = 2.4f;
-    private const int MinCarCountValue = 3;
 
     // A licence-style incident cap and race distance, so the session strip shows
     // its "x/limit" and "Lx/y" forms in the demo rather than the bare fallbacks.
@@ -37,11 +35,6 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
     // faster car catches the player rather than only when. Arbitrary splits of
     // the demo lap - the sim reports real ones per track.
     private static readonly double[] DemoSectorStartPcts = [0.0, 0.4, 0.72];
-
-    // Lap-fraction spacing between adjacent cars in the pack around the player.
-    // ~0.006 of a 3000 m lap = ~18 m per grid slot, so the nearest few land
-    // inside the radar's range.
-    private const double PackGapLaps = 0.006;
 
     // The demo laps are deliberately short (~15 s) so estimates appear fast, but
     // that would make the standings show silly "0:15" lap times. This gives the
@@ -73,23 +66,6 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
         SessionFlags.Black,
     ];
 
-    /// <summary>Driver names/numbers the field is drawn from, in order. The field
-    /// is rebuilt from the active <see cref="RacePreset"/>; car 0 is always the
-    /// player. Sized to a full 40-car grid, which caps <see cref="MaxCarCount"/>.</summary>
-    private static readonly (string Name, string Number)[] RosterPool =
-    [
-        ("K. Bevan", "23"), ("T. Ridley", "7"), ("S. Okafor", "88"), ("L. Fontaine", "4"),
-        ("R. Tanaka", "51"), ("D. Whitmore", "12"), ("K. Larsen", "31"), ("P. Moreau", "9"),
-        ("C. Ibarra", "77"), ("A. Novak", "14"), ("E. Duarte", "22"), ("H. Kessler", "35"),
-        ("N. Osei", "41"), ("V. Petrov", "56"), ("F. Laurent", "63"), ("Y. Takahashi", "70"),
-        ("C. Bianchi", "82"), ("M. Alvarez", "91"), ("S. Lindqvist", "3"), ("D. Kowalski", "18"),
-        ("G. Rossi", "5"), ("O. Bergström", "16"), ("T. Nguyen", "27"), ("J. Fischer", "33"),
-        ("W. Park", "44"), ("L. Costa", "52"), ("B. Andersen", "61"), ("R. Haas", "68"),
-        ("K. Yamamoto", "74"), ("Z. Popov", "80"), ("N. Dubois", "86"), ("A. Silva", "92"),
-        ("M. Weber", "6"), ("E. Johansson", "19"), ("D. Marchetti", "28"), ("P. Sørensen", "36"),
-        ("H. Meyer", "47"), ("F. Romano", "53"), ("C. Nielsen", "66"), ("V. Ivanov", "75"),
-    ];
-
     /// <summary>Session types the dev panel's "Cycle Session" control steps through,
     /// each with the setup file you'd realistically have loaded for it - so cycling
     /// forward simulates exactly the transition the setup-reminder widget guards
@@ -108,7 +84,7 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
     /// under the state lock the dev panel takes from the UI thread.</summary>
     private readonly object _tickGate = new();
 
-    private readonly List<SimDriver> _field = [];
+    private readonly List<DemoDriver> _field = [];
 
     private RacePreset _preset = RacePresets.Default;
     private int _presetIndex;
@@ -156,9 +132,9 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
         get { lock (_gate) { return _field.Count; } }
     }
 
-    public int MinCarCount => MinCarCountValue;
+    public int MinCarCount => DemoFieldBuilder.MinCarCount;
 
-    public int MaxCarCount => RosterPool.Length;
+    public int MaxCarCount => DemoFieldBuilder.MaxCarCount;
 
     public string CurrentRaceType
     {
@@ -417,7 +393,10 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
 
         // Vary the burn a little per lap so average and last-lap figures differ.
         var litersPerLap = BaseLitersPerLap * (1f + 0.06f * MathF.Sin(player.Lap * 1.7f));
-        _fuel = Math.Clamp(_fuel - litersPerLap * (float)(_tickSeconds / PlayerLapSeconds), 0f, TankCapacityLiters);
+        _fuel = Math.Clamp(
+            _fuel - litersPerLap * (float)(_tickSeconds / DemoFieldBuilder.PlayerLapSeconds),
+            0f,
+            TankCapacityLiters);
 
         // A plausible lap delta: it accumulates across the lap towards a per-lap
         // outcome, with a little wobble through the corners, and lands on that
@@ -478,58 +457,17 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
     private static float DemoHeading(double lapDistPct) =>
         (float)((2 * Math.PI * lapDistPct) + (0.6 * Math.Sin(2 * Math.PI * lapDistPct * 3)));
 
-    private bool IsInPits(SimDriver driver) => driver.CarIdx == PlayerIdx ? _playerInPits : driver.InPits;
+    private bool IsInPits(DemoDriver driver) => driver.CarIdx == PlayerIdx ? _playerInPits : driver.InPits;
 
-    /// <summary>Rebuilds the field for the active preset at the given size, clamped to
-    /// [<see cref="MinCarCount"/>, <see cref="MaxCarCount"/>]. Car 0 is the player, in
-    /// the preset's player class; the rest are split across classes by the planner.
-    /// Deterministic, so the same (preset, count) always yields the same grid.
-    /// Callers must hold <see cref="_gate"/>.</summary>
+    /// <summary>Rebuilds the field for the active preset at the given size. The
+    /// layout itself lives in <see cref="DemoFieldBuilder"/> (pure and tested); the
+    /// whole field is replaced rather than mutated, which is what keeps the grid
+    /// independent of whatever size it happened to be before. Callers must hold
+    /// <see cref="_gate"/>.</summary>
     private void RebuildField(int carCount)
     {
-        carCount = Math.Clamp(carCount, MinCarCountValue, MaxCarCount);
-        var classByCar = DemoFieldPlanner.PlanClassByCar(_preset, carCount);
-        var playerClassLap = _preset.Classes[_preset.PlayerClassIndex].BaseLapSeconds;
-
         _field.Clear();
-        for (var carIdx = 0; carIdx < carCount; carIdx++)
-        {
-            var classIndex = classByCar[carIdx];
-            var (name, number) = RosterPool[carIdx];
-            var iRating = 1400 + carIdx * 173 % 2600;
-            var licenseLetter = "ABCD"[carIdx % 4];
-            var licenseValue = 2.0 + carIdx * 0.37 % 3.0;
-            var license = $"{licenseLetter} {licenseValue:0.00}";
-
-            // Keep the demo's short ~15 s cadence laps, but scale by the class's
-            // relative pace so a faster class visibly laps a slower one.
-            var paceFactor = _preset.Classes[classIndex].BaseLapSeconds / playerClassLap;
-            var jitter = 1.0 + 0.02 * ((carIdx % 5) - 2);
-            var lapSeconds = PlayerLapSeconds * paceFactor * jitter;
-
-            // Seat the field in a tight pack straddling the player (car 0),
-            // alternating ahead/behind, so the relative and radar widgets show a
-            // believable battle. Cars 1 and 2 are then shoved a full lap ahead /
-            // behind to keep the relative widget's lap-up / lap-down states (a car
-            // a lap away correctly falls off the radar), and the last car parks in
-            // the pits below - the three showcase states every widget relies on.
-            var rank = (carIdx + 1) / 2;
-            var placeAhead = carIdx % 2 == 1;
-            var startProgress = 5.30 + (placeAhead ? 1 : -1) * rank * PackGapLaps;
-            if (carIdx == 1)
-            {
-                startProgress += 1.0;
-            }
-            else if (carIdx == 2)
-            {
-                startProgress = Math.Max(0.2, startProgress - 1.0);
-            }
-
-            var inPits = carIdx == carCount - 1 && carCount > MinCarCountValue;
-
-            _field.Add(new SimDriver(
-                carIdx, name, number, iRating, license, classIndex, lapSeconds, startProgress, inPits));
-        }
+        _field.AddRange(DemoFieldBuilder.Build(_preset, carCount));
     }
 
     /// <summary>A deterministic, realistic-looking best lap per car for the standings,
@@ -584,15 +522,4 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
             TankCapacityLiters,
             DemoSectorStartPcts);
     }
-
-    private sealed record SimDriver(
-        int CarIdx,
-        string Name,
-        string Number,
-        int IRating,
-        string License,
-        int ClassIndex,
-        double LapSeconds,
-        double StartProgressLaps,
-        bool InPits);
 }

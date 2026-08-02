@@ -301,15 +301,30 @@ clicks while the background timer thread reads them every tick — both sides
 must lock), wire a `RelayCommand` in `DevControlViewModel`, and add a button to
 `DevControlWindow.xaml` using the shared `DevButton` style.
 
-**This code has no automated tests** (see Testing conventions below) and a real
-bug shipped here once: `AddCar()` indexed a lookup array using the *current*
-field size, which broke as soon as `RemoveCar()` had shrunk the field below its
-initial count first. It was only caught by manually soak-testing the running
-app. Before trusting a change to this file, write a throwaway console harness
-that constructs `SimulatedTelemetrySource` directly and hammers the control
-methods in random order for a few thousand iterations, plus the specific
-"shrink to the floor, then grow past the original size" case — that's exactly
-the shape of bug this file is prone to, and it's cheap to check.
+**This file itself has no automated tests** (see Testing conventions below), and
+a real bug shipped out of it once: `AddCar()` indexed a lookup array using the
+*current* field size, which broke as soon as `RemoveCar()` had shrunk the field
+below its initial count first. It was only caught by manually soak-testing the
+running app.
+
+The response to that is **not** to unit-test the source — it's to keep the parts
+that can carry such a bug out of it. Index arithmetic over the roster lives in
+`Core/Demo`, where it is tested:
+
+- `DemoFieldPlanner` — how many cars each class gets, and which class each car is in.
+- `DemoFieldBuilder` — the rest of the grid: identity, licence, pace and starting
+  track position per car, plus the `MinCarCount`/`MaxCarCount` clamp.
+
+Both are pure functions of `(preset, carCount)` with no memory of previous field
+sizes, which is the property whose absence caused that bug;
+`DemoFieldBuilderTests` pins it directly, including the "shrink to the floor,
+then grow past the original size" walk. `RebuildField` replaces the whole field
+from the builder rather than mutating it, so **keep new layout logic in the
+builder** — a formula added back inline here is untested again.
+
+What genuinely can't move out is the timer, the `_gate`/`_tickGate` locking and
+the event plumbing. For a change to *those*, soak the running app (`run-demo.ps1`)
+and hammer the dev-panel buttons — a lock bug won't show up in a render.
 
 ## Adding a new widget
 
@@ -374,6 +389,12 @@ The pattern every widget so far follows (relative, fuel):
 - UI code (`App` project) and the SDK adapter (`Infrastructure`) are not unit
   tested — that's deliberate, not a gap: they're thin glue over `Core`, which
   carries the coverage.
+- The corollary, and the way to keep that true: when something in those layers
+  grows logic worth testing, **move the logic to `Core`** rather than starting a
+  test project there. `DemoFieldPlanner` and `DemoFieldBuilder` are both lifts
+  out of `SimulatedTelemetrySource` for exactly this reason — the untested layer
+  should only ever hold what can't be lifted (timers, locks, event plumbing,
+  SDK calls).
 
 ## Commits
 
