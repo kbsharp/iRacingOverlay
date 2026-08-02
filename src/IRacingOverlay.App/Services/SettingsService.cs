@@ -163,6 +163,12 @@ public sealed class SettingsService
     public void SetShowRatingChips(bool showRatingChips)
         => Update(_current with { ShowRatingChips = showRatingChips });
 
+    /// <summary>Records that the one-time welcome card is done with. Raises
+    /// <see cref="Changed"/> like every other setter, which is harmless: the card
+    /// isn't driven by the settings pass.</summary>
+    public void SetHasSeenWelcome(bool hasSeenWelcome)
+        => Update(_current with { HasSeenWelcome = hasSeenWelcome });
+
     /// <summary>Forgets every saved window position <b>and</b> per-widget size, so
     /// the next launch puts each widget back at its default corner at the shared UI
     /// scale. The recovery path for a layout that's been dragged somewhere unusable

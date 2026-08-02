@@ -131,11 +131,18 @@ public partial class App : System.Windows.Application
                 new TrackMapWindow { DataContext = trackMapViewModel }, trackMapViewModel),
         ]);
 
+        // The one-time welcome card. Built at all only when it's owed - after the
+        // first run there is nothing for it to do, so there is no reason for the
+        // window to exist. Demo mode always gets it, because the demo *is* the
+        // first-run experience and the card has to be reviewable in a running app.
+        var welcomeViewModel = BuildWelcomeCard(settings, connectedLabel, demoMode);
+
         if (_telemetrySource is IDemoControls demoControls)
         {
             // Demo-only scaffolding: scaled and positioned like a widget, but not
             // offered as a toggle, so it doesn't clutter the settings surface.
-            var devControlViewModel = new DevControlViewModel(demoControls);
+            var devControlViewModel = new DevControlViewModel(
+                demoControls, () => welcomeViewModel?.ShowForDemo());
             _widgets.Add(new OverlayWidget(
                 "DevControlWindow", "Dev Controls",
                 new DevControlWindow { DataContext = devControlViewModel },
@@ -188,7 +195,11 @@ public partial class App : System.Windows.Application
         {
             widget.Window.Closing += HideInsteadOfClose;
             TrackResizeGrip(widget);
-            RestorePosition(widget.Window);
+
+            if (!widget.ShowsOnDemand)
+            {
+                RestorePosition(widget.Window);
+            }
 
             if (ShouldShow(widget, settings))
             {
@@ -200,7 +211,7 @@ public partial class App : System.Windows.Application
         // view model (units, tuning), then start tracking moves - wired after the
         // scale-driven resize so it doesn't record a spurious position on launch.
         ApplySettings(settings);
-        foreach (var widget in _widgets)
+        foreach (var widget in _widgets.Where(w => !w.ShowsOnDemand))
         {
             TrackPosition(widget.Window);
         }
@@ -227,6 +238,46 @@ public partial class App : System.Windows.Application
         // forget: it must never block startup, and a dev/demo (non-installed)
         // launch no-ops inside the service.
         _ = CheckForUpdatesAsync(manual: false);
+    }
+
+    /// <summary>
+    /// Builds the one-time welcome card, or nothing if it has already been seen.
+    ///
+    /// Unlike every other window here, its visibility isn't a preference: the
+    /// card goes up when the driver is somewhere they can read it and comes down
+    /// for good once they've read it, so the view model announces the answer and
+    /// this wires that to <c>Show</c>/<c>Hide</c>. It still joins the widget list,
+    /// which is what gets it telemetry and the shared UI scale.
+    /// </summary>
+    private WelcomeViewModel? BuildWelcomeCard(OverlaySettings settings, string connectedLabel, bool demoMode)
+    {
+        if (settings.HasSeenWelcome && !demoMode)
+        {
+            return null;
+        }
+
+        var viewModel = new WelcomeViewModel(connectedLabel, alreadySeen: settings.HasSeenWelcome);
+        var window = new WelcomeWindow { DataContext = viewModel };
+
+        viewModel.CardVisibilityChanged += (_, visible) =>
+        {
+            if (visible)
+            {
+                window.Show();
+            }
+            else
+            {
+                window.Hide();
+            }
+        };
+
+        viewModel.Seen += (_, _) => _settingsService?.SetHasSeenWelcome(true);
+
+        _widgets.Add(new OverlayWidget(
+            "WelcomeWindow", "Welcome", window, viewModel,
+            IsConfigurable: false, ShowsOnDemand: true));
+
+        return viewModel;
     }
 
     /// <summary>
@@ -339,11 +390,13 @@ public partial class App : System.Windows.Application
     /// <summary>Whether a widget belongs on screen right now: the user's toggle
     /// plus, unless they've opted out, iRacing actually being open. The dev
     /// control panel isn't user-configurable and only exists in demo mode, so it
-    /// bypasses the rule entirely.</summary>
+    /// bypasses the rule entirely; the welcome card answers to its own tracker
+    /// rather than to settings, so this never shows it.</summary>
     private bool ShouldShow(OverlayWidget widget, OverlaySettings settings)
-        => !widget.IsConfigurable
-           || WidgetVisibility.ShouldShow(
-               settings.IsWidgetEnabled(widget.Id), _isSimConnected, settings.HideWhenSimClosed);
+        => !widget.ShowsOnDemand
+           && (!widget.IsConfigurable
+               || WidgetVisibility.ShouldShow(
+                   settings.IsWidgetEnabled(widget.Id), _isSimConnected, settings.HideWhenSimClosed));
 
     /// <summary>Opens (or re-focuses) the settings window. Created lazily - most
     /// sessions never open it, and it's the one window that isn't an overlay.</summary>

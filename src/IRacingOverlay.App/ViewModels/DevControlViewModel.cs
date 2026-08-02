@@ -24,9 +24,14 @@ public sealed class DevControlViewModel : ObservableObject
     private string _radarText = "CLEAR";
     private string _flagText = "NONE";
 
-    public DevControlViewModel(IDemoControls controls)
+    /// <param name="showWelcomeCard">Puts the one-time welcome card back up. The
+    /// card only ever appears before the driver first leaves the pits, and the
+    /// demo driver is on track from the first frame, so this is the only way to
+    /// look at it in a running app rather than in a render.</param>
+    public DevControlViewModel(IDemoControls controls, Action? showWelcomeCard = null)
     {
         _controls = controls;
+        ShowWelcomeCardCommand = new RelayCommand(() => showWelcomeCard?.Invoke());
         _carCountText = FormatCarCount();
         _raceTypeText = controls.CurrentRaceType;
 
@@ -85,6 +90,8 @@ public sealed class DevControlViewModel : ObservableObject
     public ICommand CycleRadarCommand { get; }
 
     public ICommand CycleFlagCommand { get; }
+
+    public ICommand ShowWelcomeCardCommand { get; }
 
     public string CarCountText
     {

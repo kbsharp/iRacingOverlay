@@ -27,9 +27,16 @@ namespace IRacingOverlay.App;
 /// "disable" checkbox for it would be noise. It still takes part in layout
 /// persistence and scaling.
 /// </param>
+/// <param name="ShowsOnDemand">
+/// Whether the composition root shows and hides this window itself rather than
+/// the settings pass doing it. True for the welcome card, which is driven by
+/// where the driver is rather than by a preference - so the settings pass must
+/// leave its visibility alone, and its position isn't worth persisting.
+/// </param>
 public sealed record OverlayWidget(
     string Id,
     string DisplayName,
     Window Window,
     OverlayViewModelBase? ViewModel,
-    bool IsConfigurable = true);
+    bool IsConfigurable = true,
+    bool ShowsOnDemand = false);

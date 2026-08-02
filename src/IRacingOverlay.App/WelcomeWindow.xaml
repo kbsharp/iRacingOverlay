@@ -1,0 +1,151 @@
+<Window x:Class="IRacingOverlay.App.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="iRacing Overlay - Welcome"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual"
+        Left="480"
+        Top="260"
+        FontFamily="{StaticResource FontText}"
+        MouseLeftButtonDown="OnDragWindow">
+
+    <!--
+        The one-time welcome card. Same panel material as every widget, at the
+        one size in the app that is meant to be *read* rather than glanced at:
+        wider, more generous padding, 12px body copy instead of row text.
+
+        ShowActivated is False deliberately. This is the only window the app
+        raises while the sim is already running, and activating a topmost window
+        over a fullscreen game is how you get alt-tabbed out of it.
+    -->
+
+    <Window.Resources>
+        <!-- The app's one primary action, and the only way off this card - so it
+             carries the accent rather than the neutral fill the dev and settings
+             buttons use. Built as the chip idiom at button size (tinted fill, a
+             1px edge in the same hue, vivid text) rather than as a solid block,
+             which at this size would be the loudest thing the app has ever drawn.
+             Its own template, not DevButton's: that one dims on hover, which for
+             a resting-accent button reads backwards. -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="18,7" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg"
+                                Background="#3D39A7FF"
+                                BorderBrush="#8A39A7FF"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#6B39A7FF" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PointCaption" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Foreground" Value="{StaticResource Accent}" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+
+        <Style x:Key="PointBody" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FontText}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Border Width="404"
+                Padding="20,16,20,16"
+                CornerRadius="6"
+                Background="{StaticResource PanelBackground}"
+                BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.7" Color="#000000" />
+            </Border.Effect>
+            <Grid>
+                <Border CornerRadius="6" Margin="-20,-16,-20,-16"
+                        Background="{StaticResource PanelSheen}" IsHitTestVisible="False" />
+
+                <StackPanel>
+
+                    <TextBlock Text="IRACING OVERLAY"
+                               FontFamily="{StaticResource FontSmall}"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Accent}"
+                               Margin="0,0,0,6" />
+
+                    <TextBlock Text="You're set up."
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimary}"
+                               Margin="0,0,0,4" />
+
+                    <TextBlock Text="Three panels are already on screen, and there is nothing to configure. The defaults are the product."
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,14" />
+
+                    <Border Height="1" Background="{StaticResource Separator}" Margin="0,0,0,13" />
+
+                    <TextBlock Text="ON SCREEN NOW" Style="{StaticResource PointCaption}" />
+                    <TextBlock Style="{StaticResource PointBody}"
+                               Text="Standings, Relative and Fuel. Drag a panel to move it, or its corner grip to resize it." />
+
+                    <TextBlock Text="PANELS THAT COME AND GO" Style="{StaticResource PointCaption}" />
+                    <TextBlock Style="{StaticResource PointBody}"
+                               Text="The radar and the strategy calls show up by themselves when they have something to say, and leave when they don't. A panel you can't see isn't a broken one." />
+
+                    <TextBlock Text="EVERYTHING ELSE" Style="{StaticResource PointCaption}" />
+                    <TextBlock Style="{StaticResource PointBody}"
+                               Margin="0,0,0,14"
+                               Text="The tray icon by the clock — Windows hides it behind the ^ chevron. Widgets, UI scale and settings all live there." />
+
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Content="Got it"
+                                Command="{Binding DismissCommand}"
+                                Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Right" />
+                        <TextBlock Text="Shown once, then never again."
+                                   VerticalAlignment="Center"
+                                   Style="{StaticResource Caption}" />
+                    </DockPanel>
+
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border Height="1"
+                Margin="2,1,2,0"
+                CornerRadius="6,6,0,0"
+                VerticalAlignment="Top"
+                Background="{StaticResource PanelTopHighlight}"
+                IsHitTestVisible="False" />
+    </Grid>
+</Window>
