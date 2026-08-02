@@ -141,7 +141,7 @@ of seconds, so it hasn't been worth adding.
 
   Targets: `standings`, `relative`, `relative-traffic`, `fuel`, `fuel-pit-exit`,
   `fuel-save`, `fuel-multistop`, `radar`, `radar-danger`, `radar-unresolved`,
-  `delta`, `track-map`, `track-map-learning`, `settings`.
+  `delta`, `track-map`, `track-map-learning`, `welcome`, `settings`.
   **Rendering everything is the default** and costs barely more than rendering
   one — all the view models are fed from a single demo session, and the slow part
   is wall-clock demo laps (the fuel burn average needs ~35 s of them), not the
@@ -198,6 +198,13 @@ of seconds, so it hasn't been worth adding.
   it places one faster-class car a measured ~1.6 laps back and moves the rest of
   that class clear ahead. Only the positions are staged; the forecaster, the
   sector mapping and the bindings are real.
+
+  `welcome` is the one-time first-run card. Nothing is staged and nothing is
+  telemetry-driven — `FirstRunTracker` decides *when* the card is up, not what it
+  says — so the target renders a fresh view model. To see it in a running app,
+  use the dev panel's **Show welcome card**: the card is only ever offered before
+  the driver first leaves the pits, and the demo driver is on track from the
+  first frame, so it will never appear in a demo on its own.
 
   `-Grips` forces the corner resize grips visible. They rest at zero opacity and
   only fade in while their widget is hovered, and nothing hovers anything in a
@@ -301,7 +308,8 @@ default. This means:
 `SimulatedTelemetrySource` implements `IDemoControls`
 (`src/IRacingOverlay.Infrastructure/Telemetry/`) — live knobs for exercising the
 app without iRacing: add/remove cars, adjust fuel, cycle wetness, add an
-incident, cycle the raised flag, toggle the player into the pits. `App.xaml.cs` checks whether the
+incident, cycle the raised flag, toggle the player into the pits, and put the
+one-time welcome card back up. `App.xaml.cs` checks whether the
 active telemetry source implements `IDemoControls` and, if so (i.e. `--demo`
 was passed), builds a `DevControlViewModel` and shows `DevControlWindow`. In
 live mode neither exists — there's nothing to control.
@@ -312,6 +320,12 @@ fuel, wetness, etc. are all mutated from the UI thread via dev-panel button
 clicks while the background timer thread reads them every tick — both sides
 must lock), wire a `RelayCommand` in `DevControlViewModel`, and add a button to
 `DevControlWindow.xaml` using the shared `DevButton` style.
+
+The one exception is a control that drives the *app* rather than the simulated
+telemetry — **Show welcome card** is the only one so far. It doesn't belong on
+`IDemoControls`, which is the source's interface; it arrives as an optional
+`Action` on `DevControlViewModel`, handed in by the composition root. Prefer
+`IDemoControls` unless there is genuinely no telemetry involved.
 
 **This file itself has no automated tests** (see Testing conventions below), and
 a real bug shipped out of it once: `AddCar()` indexed a lookup array using the

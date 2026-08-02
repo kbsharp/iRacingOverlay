@@ -269,6 +269,15 @@ each widget is allowed to look like what it is:
   because at map scale a field of numbered marks is mush.
 - **Delta** — one number and a bar, fixed width so nothing reflows as the sign
   changes.
+- **Welcome card** — prose. The only surface in the app meant to be *read*
+  rather than glanced at, and the only one that gets to break the widgets'
+  density: 404px wide, 20px padding, a 20px heading and 12px body copy where a
+  widget would run 10–15px. It stays inside the family — same panel material,
+  same 6px radius, same accent captions — so it reads as this app talking, not
+  as a Windows dialog that turned up. It carries the app's one **primary
+  button**, built as the chip idiom at button size (tinted accent fill, a 1px
+  edge in the same hue, vivid text) rather than as a solid accent block, which
+  at that size would be the loudest thing the app has ever drawn.
 
 ---
 
