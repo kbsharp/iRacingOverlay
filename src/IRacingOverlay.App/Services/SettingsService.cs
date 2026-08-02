@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Settings;
 using IRacingOverlay.Core.Telemetry;
 
@@ -120,6 +121,13 @@ public sealed class SettingsService
     /// <summary>Replaces the display units.</summary>
     public void SetUnits(UnitPreferences units)
         => Update(_current with { Units = units.Sanitized() });
+
+    /// <summary>Binds a global hotkey to an action, or clears it (null). Any
+    /// other action holding the same chord loses it - see
+    /// <see cref="HotkeyMap.With"/>. The <see cref="Changed"/> event is what
+    /// makes the app re-register with Windows.</summary>
+    public void SetHotkey(string action, HotkeyBinding? binding)
+        => Update(_current with { Hotkeys = HotkeyMap.With(_current.Hotkeys, action, binding) });
 
     /// <summary>Records the telemetry poll rate (hertz). Sanitized to an allowed
     /// divisor so a stray value can't be persisted.</summary>

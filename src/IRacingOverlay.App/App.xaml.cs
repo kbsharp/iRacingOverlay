@@ -5,6 +5,7 @@ using IRacingOverlay.App.Controls;
 using IRacingOverlay.App.Services;
 using IRacingOverlay.App.ViewModels;
 using IRacingOverlay.Core.Fuel;
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Settings;
 using IRacingOverlay.Core.Telemetry;
 using IRacingOverlay.Core.Theme;
@@ -31,6 +32,8 @@ public partial class App : System.Windows.Application
 {
     private readonly List<OverlayWidget> _widgets = [];
     private ITelemetrySource? _telemetrySource;
+    private HotkeyService? _hotkeys;
+    private HotkeySuppression? _suppression;
     private TrayIconService? _trayIcon;
     private UpdateService? _updateService;
     private SettingsService? _settingsService;
@@ -152,6 +155,21 @@ public partial class App : System.Windows.Application
 
         var viewModels = _widgets.Select(w => w.ViewModel).OfType<OverlayViewModelBase>().ToList();
 
+        // Global hotkeys. The suppression state is runtime-only and starts empty
+        // (see HotkeySuppression), so a press only ever hides what's on screen
+        // now - it never touches the per-widget preferences the tray owns.
+        _suppression = new HotkeySuppression(
+            _widgets.Where(w => w.IsConfigurable).Select(w => w.Id).ToList());
+
+        _hotkeys = new HotkeyService();
+        _hotkeys.Pressed += (_, action) =>
+        {
+            if (_suppression.Toggle(action))
+            {
+                ApplySettings(_settingsService!.Current);
+            }
+        };
+
         _telemetrySource.TelemetryReceived += (_, snapshot) => Dispatcher.BeginInvoke(() =>
         {
             foreach (var viewModel in viewModels)
@@ -216,7 +234,11 @@ public partial class App : System.Windows.Application
             TrackPosition(widget.Window);
         }
 
-        _settingsService.Changed += (_, updated) => ApplySettings(updated);
+        _settingsService.Changed += (_, updated) =>
+        {
+            ApplySettings(updated);
+            ApplyHotkeys(updated);
+        };
 
         _trayIcon = new TrayIconService(
             _widgets,
@@ -224,6 +246,10 @@ public partial class App : System.Windows.Application
             ShowSettingsWindow,
             RequestExit,
             () => _ = CheckForUpdatesAsync(manual: true));
+
+        // After the tray icon, because a chord another program already owns has
+        // to be reported and the balloon is where that's said.
+        ApplyHotkeys(settings);
 
         // Re-assert the startup entry if it's meant to be on: an auto-update can
         // move the executable, and the stored path would otherwise go stale.
@@ -388,15 +414,42 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>Whether a widget belongs on screen right now: the user's toggle
-    /// plus, unless they've opted out, iRacing actually being open. The dev
+    /// plus, unless they've opted out, iRacing actually being open - and then
+    /// whether a hotkey is currently holding it off. The dev
     /// control panel isn't user-configurable and only exists in demo mode, so it
     /// bypasses the rule entirely; the welcome card answers to its own tracker
     /// rather than to settings, so this never shows it.</summary>
     private bool ShouldShow(OverlayWidget widget, OverlaySettings settings)
         => !widget.ShowsOnDemand
            && (!widget.IsConfigurable
-               || WidgetVisibility.ShouldShow(
-                   settings.IsWidgetEnabled(widget.Id), _isSimConnected, settings.HideWhenSimClosed));
+               || (WidgetVisibility.ShouldShow(
+                       settings.IsWidgetEnabled(widget.Id), _isSimConnected, settings.HideWhenSimClosed)
+                   && _suppression?.IsSuppressed(widget.Id) != true));
+
+    /// <summary>
+    /// Re-registers the global hotkeys and reports anything Windows refused.
+    ///
+    /// A chord another program already owns is the one failure the user can act
+    /// on, and the only way they'd otherwise find out is by pressing a key that
+    /// does nothing. The service returns an empty list when the bindings haven't
+    /// changed, so this is quiet on the settings changes that aren't about
+    /// hotkeys - and says it once, not on every scale drag.
+    /// </summary>
+    private void ApplyHotkeys(OverlaySettings settings)
+    {
+        var failures = _hotkeys?.Apply(settings) ?? [];
+        if (failures.Count == 0)
+        {
+            return;
+        }
+
+        var chords = string.Join(", ", failures.Select(f => f.Chord));
+        _trayIcon?.Notify(
+            failures.Count == 1 ? "Hotkey unavailable" : "Hotkeys unavailable",
+            failures.All(f => f.AlreadyTaken)
+                ? $"{chords} already belongs to another program. Pick a different one in Settings."
+                : $"Windows wouldn't take {chords}. Pick a different one in Settings.");
+    }
 
     /// <summary>Opens (or re-focuses) the settings window. Created lazily - most
     /// sessions never open it, and it's the one window that isn't an overlay.</summary>
@@ -509,6 +562,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         _settingsService?.SaveNow();
+        _hotkeys?.Dispose();
         _trayIcon?.Dispose();
         _telemetrySource?.Dispose();
         _instanceGuard?.Dispose();
