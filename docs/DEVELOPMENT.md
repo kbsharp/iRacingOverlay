@@ -1,8 +1,20 @@
 # Development guide
 
-Full setup, day-to-day commands, and how to extend the app. For a quick
-overview and the widget list, see the [README](../README.md); for what's
-implemented in detail, see [FEATURES.md](FEATURES.md).
+Full setup, day-to-day commands, and how to extend the app.
+
+**Which doc to touch.** Keeping these separate is what stops any of them
+rotting; a change usually touches exactly one.
+
+| Doc | Holds | Update it when |
+|---|---|---|
+| [README](../README.md) | the pitch, install, usage | run steps, widgets or prerequisites change |
+| [FEATURES.md](FEATURES.md) | what the code does *now* — every field, calculation, limitation | in the **same commit** as any change that invalidates it |
+| [ROADMAP.md](ROADMAP.md) | what's next, in phases | something is planned, reprioritised, or **ships** (then delete the entry) |
+| [DECISIONS.md](DECISIONS.md) | why the product is shaped this way | a call is made that would otherwise be re-argued in six months |
+| [STYLE.md](STYLE.md) | the visual language and the queued visual moves | any styling change, and when a style move lands |
+| [PRODUCT.md](PRODUCT.md) | audience, market, pricing, trust | the commercial picture moves |
+| [AUDIT-2026-07.md](AUDIT-2026-07.md) | a dated snapshot, kept as evidence | never — write a new dated audit instead |
+| this file | the dev workflow | new commands, conventions or gotchas |
 
 ## Prerequisites
 
@@ -525,8 +537,13 @@ itself — the step the generated entry point used to do. Don't re-add
 `StartupUri`; the composition root in `OnStartup` owns window creation.
 
 **Code signing** is not set up, so Windows SmartScreen shows an "unknown
-publisher" prompt on first run (users click *More info → Run anyway*). Fine for a
-small team; revisit if the audience grows.
+publisher" prompt on first run (users click *More info → Run anyway*). That is
+fine for a handful of friends and disqualifying for anything paid — it is the
+**top roadmap item**
+([ROADMAP § 1.1](ROADMAP.md#11-sign-the-installer--p0-blocks-everything-commercial),
+options and costs in [PRODUCT § Trust](PRODUCT.md#trust)). When it lands, the
+signing step goes in this workflow and the README's "Run anyway" paragraph gets
+deleted.
 
 **In-app auto-update** is implemented (`Services/UpdateService.cs`), pointed at
 this same public GitHub feed via Velopack's `UpdateManager` — no token needed. On
