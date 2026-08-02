@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IRacingOverlay.App.Services;
+using IRacingOverlay.Core.Hotkeys;
 using IRacingOverlay.Core.Settings;
 
 namespace IRacingOverlay.App.ViewModels;
@@ -136,6 +137,56 @@ public sealed class WidgetSettingsViewModel : ObservableObject
 }
 
 /// <summary>
+/// One action's row in the settings window's hotkey list: what it does, and the
+/// chord bound to it.
+///
+/// <see cref="Refresh"/> is not optional here the way it nearly is elsewhere:
+/// assigning a chord takes it from whichever action had it (see
+/// <see cref="HotkeyMap.With"/>), so a write to one row can empty another, and
+/// the row it emptied has to show that.
+/// </summary>
+public sealed class HotkeySettingsViewModel : ObservableObject
+{
+    private readonly SettingsService _settings;
+    private readonly string _action;
+    private HotkeyBinding? _binding;
+
+    public HotkeySettingsViewModel(SettingsService settings, string action, string displayName)
+    {
+        _settings = settings;
+        _action = action;
+        DisplayName = displayName;
+        _binding = settings.Current.HotkeyFor(action);
+
+        ClearCommand = new RelayCommand(() => Binding = null);
+    }
+
+    public string DisplayName { get; }
+
+    public IRelayCommand ClearCommand { get; }
+
+    /// <summary>The chord, or null for unbound. Written through immediately like
+    /// every other control here - the registration with Windows happens off the
+    /// settings service's Changed event.</summary>
+    public HotkeyBinding? Binding
+    {
+        get => _binding;
+        set
+        {
+            if (SetProperty(ref _binding, value))
+            {
+                _settings.SetHotkey(_action, value);
+            }
+        }
+    }
+
+    /// <summary>Re-reads from settings after an external change. Assigns the
+    /// backing field directly so it doesn't write back and loop.</summary>
+    public void Refresh(OverlaySettings settings)
+        => SetProperty(ref _binding, settings.HotkeyFor(_action), nameof(Binding));
+}
+
+/// <summary>
 /// Backs the settings window. Like the widget rows above, every setter writes
 /// through immediately - the overlay updates live, so the window is a control
 /// panel rather than a form to fill in and submit.
@@ -157,6 +208,21 @@ public sealed class SettingsViewModel : ObservableObject
             Widgets.Add(new WidgetSettingsViewModel(settings, id, displayName));
         }
 
+        // The same widget names as above, plus the all-at-once row the feature
+        // exists for - so the hotkey list reads in the order of the widget list.
+        var widgetNames = widgets.ToDictionary(w => w.Id, w => w.DisplayName);
+        foreach (var action in HotkeyActions.All)
+        {
+            var name = action == HotkeyActions.AllWidgets
+                ? "All overlays"
+                : widgetNames.GetValueOrDefault(action);
+
+            if (name is not null)
+            {
+                Hotkeys.Add(new HotkeySettingsViewModel(settings, action, name));
+            }
+        }
+
         _runAtStartup = settings.Current.RunAtStartup;
         ResetLayoutCommand = new RelayCommand(settings.ResetLayout);
 
@@ -164,6 +230,8 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public ObservableCollection<WidgetSettingsViewModel> Widgets { get; } = [];
+
+    public ObservableCollection<HotkeySettingsViewModel> Hotkeys { get; } = [];
 
     public IRelayCommand ResetLayoutCommand { get; }
 
@@ -374,6 +442,13 @@ public sealed class SettingsViewModel : ObservableObject
             foreach (var widget in Widgets)
             {
                 widget.Refresh(settings);
+            }
+
+            // Assigning a chord takes it from whichever action held it, so this
+            // is what empties the row it was taken from.
+            foreach (var hotkey in Hotkeys)
+            {
+                hotkey.Refresh(settings);
             }
 
             RaiseUnitProperties();

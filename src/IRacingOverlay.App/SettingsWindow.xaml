@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:controls="clr-namespace:IRacingOverlay.App.Controls"
         Title="iRacing Overlay — Settings"
         Icon="Assets/app.ico"
         Height="820" Width="880"
@@ -344,6 +345,73 @@
             </Setter>
         </Style>
 
+        <!-- The key box. Wears the same #262D38 fill and #46525F edge as the
+             combo boxes, because at rest it is one - a control holding a chosen
+             value. While it's listening it goes accent-edged and the text goes
+             accent too, which is the only cue that the next key you press is
+             about to be taken rather than typed. -->
+        <Style x:Key="HotkeyBox" TargetType="controls:HotkeyRecorder">
+            <!-- Fills its column rather than taking a fixed width: the boxes stay
+                 a uniform size, and the longest chord the recorder can produce
+                 (Ctrl+Alt+Shift+Win+PageDown) still fits inside one. -->
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="FontFamily" Value="{StaticResource FontSmall}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="controls:HotkeyRecorder">
+                        <Border x:Name="Bd" CornerRadius="4" Background="#262D38"
+                                BorderBrush="#46525F" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#6C7C8C" />
+                            </Trigger>
+                            <!-- After the hover trigger, so the listening state
+                                 keeps its accent edge under the pointer. -->
+                            <Trigger Property="IsRecording" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="Background" Value="#1B2430" />
+                                <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The × beside each key box. Muted until hovered: an unbound row is
+             the common case and a column of bright clear buttons would draw the
+             eye to the one thing on this card that does nothing. -->
+        <Style x:Key="ClearHotkeyButton" TargetType="Button">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1FFFFFFF" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="TuningLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -506,6 +574,46 @@
 
                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                                Text="No widget shows a speed readout yet — the preference is here for when one does." />
+                </StackPanel>
+            </Border>
+
+            <!-- Hotkeys -->
+            <Border Style="{StaticResource SectionCard}">
+                <StackPanel>
+                    <TextBlock Text="HOTKEYS" Style="{StaticResource SectionHeading}" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Show and hide the overlay without leaving the car — the one thing here you'll do at speed. These work while iRacing has the screen, so each one takes its key combination away from every other program on the machine. Nothing is bound until you bind it." />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Click a key box and press the combination you want. It needs Ctrl, Alt or Win in it; Escape cancels. Keyboard only for now — a wheel button doesn't reach Windows as a keystroke." />
+
+                    <ItemsControl ItemsSource="{Binding Hotkeys}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="176" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}"
+                                               Style="{StaticResource TuningLabel}" />
+
+                                    <controls:HotkeyRecorder Grid.Column="1"
+                                                             Style="{StaticResource HotkeyBox}"
+                                                             Chord="{Binding Binding, Mode=TwoWay}" />
+
+                                    <Button Grid.Column="2" Content="&#xE894;"
+                                            Style="{StaticResource ClearHotkeyButton}"
+                                            ToolTip="Clear this hotkey"
+                                            Command="{Binding ClearCommand}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0"
+                               Text="Hiding is momentary and isn't remembered: it lasts until you press the key again or restart. Hiding all of them and pressing that key again always brings the whole screen back, whatever you'd hidden individually first." />
                 </StackPanel>
             </Border>
 
