@@ -657,7 +657,7 @@
 
                     <Button Content="Reset widget positions and sizes"
                             Command="{Binding ResetLayoutCommand}"
-                            Style="{StaticResource DevButton}"
+                            Style="{StaticResource PanelButton}"
                             HorizontalAlignment="Left" Padding="12,6" Margin="0,4,0,0" />
                     <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                                Text="Forgets every saved position and per-widget size, so each widget returns to its default corner at the shared UI scale. The way back from a layout dragged somewhere unusable." />

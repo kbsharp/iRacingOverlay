@@ -5,6 +5,7 @@ using IRacingOverlay.App.Controls;
 using IRacingOverlay.App.Services;
 using IRacingOverlay.App.ViewModels;
 using IRacingOverlay.Core.Fuel;
+using IRacingOverlay.Core.Onboarding;
 using IRacingOverlay.Core.Settings;
 using IRacingOverlay.Core.Telemetry;
 using IRacingOverlay.Core.Theme;
@@ -36,6 +37,8 @@ public partial class App : System.Windows.Application
     private SettingsService? _settingsService;
     private SettingsWindow? _settingsWindow;
     private SingleInstanceGuard? _instanceGuard;
+    private FirstRunGate? _firstRun;
+    private WelcomeWindow? _welcomeWindow;
     private bool _isExiting;
 
     /// <summary>
@@ -100,6 +103,7 @@ public partial class App : System.Windows.Application
 
         _settingsService = new SettingsService(isInstalled);
         var settings = _settingsService.Current;
+        _firstRun = new FirstRunGate(settings.HasSeenWelcome);
 
         var standingsViewModel = new StandingsViewModel(connectedLabel);
         var relativeViewModel = new RelativeViewModel(connectedLabel);
@@ -151,6 +155,10 @@ public partial class App : System.Windows.Application
             {
                 viewModel.ApplyTelemetry(snapshot);
             }
+
+            // Cheap once the card is done with - the gate returns immediately for
+            // the whole rest of the install's life.
+            ApplyWelcomeDecision(_firstRun!.Observe(FirstRunGate.IsDriving(snapshot)));
         });
         _telemetrySource.SessionMetadataReceived += (_, metadata) => Dispatcher.BeginInvoke(() =>
         {
@@ -170,6 +178,14 @@ public partial class App : System.Windows.Application
 
             // Sim opened or closed: bring the widgets back or take them away.
             ApplySettings(_settingsService!.Current);
+
+            // A closed sim is nobody driving, so a card still waiting for a quiet
+            // moment gets one here rather than waiting for the next launch. There's
+            // no matching case on connect - the frames that follow decide that.
+            if (!connected)
+            {
+                ApplyWelcomeDecision(_firstRun!.Observe(isDriving: false));
+            }
         });
         _telemetrySource.ErrorOccurred += (_, exception) => Dispatcher.BeginInvoke(() =>
         {
@@ -219,6 +235,18 @@ public partial class App : System.Windows.Application
         if (settings.RunAtStartup)
         {
             StartupService.SetEnabled(true);
+        }
+
+        // The welcome card's first chance - but only with no sim attached, which is
+        // the usual first contact: the overlay is normally started before iRacing,
+        // no telemetry frame ever arrives to prompt the card, and a screen with
+        // nothing on it is exactly what it's there to explain. With a sim already
+        // connected the first frame decides instead, a few milliseconds later.
+        // Showing it here regardless would put it up and then let that frame retire
+        // it unread if the driver happened to be out on track.
+        if (!_isSimConnected)
+        {
+            ApplyWelcomeDecision(_firstRun.Observe(isDriving: false));
         }
 
         _telemetrySource.Start();
@@ -344,6 +372,53 @@ public partial class App : System.Windows.Application
         => !widget.IsConfigurable
            || WidgetVisibility.ShouldShow(
                settings.IsWidgetEnabled(widget.Id), _isSimConnected, settings.HideWhenSimClosed);
+
+    /// <summary>
+    /// Carries out what <see cref="FirstRunGate"/> decided: put the welcome card
+    /// up, take it away, and persist "seen" at the moment the gate says the card
+    /// is finished with. Every path in and out of the card goes through here, so
+    /// the window's lifetime can't drift from the gate's state.
+    /// </summary>
+    private void ApplyWelcomeDecision(WelcomeDecision decision)
+    {
+        switch (decision.Action)
+        {
+            case WelcomeCardAction.Show:
+                ShowWelcomeCard();
+                break;
+            case WelcomeCardAction.Hide:
+                _welcomeWindow?.Close();
+                _welcomeWindow = null;
+                break;
+        }
+
+        if (decision.MarkSeen)
+        {
+            _settingsService?.SetHasSeenWelcome();
+        }
+    }
+
+    private void ShowWelcomeCard()
+    {
+        if (_welcomeWindow is not null)
+        {
+            return;
+        }
+
+        _welcomeWindow = new WelcomeWindow();
+        _welcomeWindow.Dismissed += (_, _) => ApplyWelcomeDecision(_firstRun!.Dismiss());
+
+        // Scaled like a widget, from the shared UI scale only: it's on screen for
+        // seconds, so it takes the setting rather than offering one - but on a 4K
+        // rig at 150% the unscaled card would be a postage stamp.
+        if (_settingsService is not null && _welcomeWindow.Content is FrameworkElement root)
+        {
+            var scale = _settingsService.Current.Scale;
+            root.LayoutTransform = new ScaleTransform(scale, scale);
+        }
+
+        _welcomeWindow.Show();
+    }
 
     /// <summary>Opens (or re-focuses) the settings window. Created lazily - most
     /// sessions never open it, and it's the one window that isn't an overlay.</summary>

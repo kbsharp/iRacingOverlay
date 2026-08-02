@@ -94,6 +94,10 @@ trigger a check anytime from the tray's **Check for updates**.
 
 ## Using it
 
+- **The first launch shows one card** telling you which panels are up, which
+  ones appear on their own, and where the menu is. Press *Got it* and you'll
+  never see it again. It waits until you're out of the car, so it can't turn up
+  mid-lap.
 - **Control the app from the system tray icon**, not the terminal: tick or
   untick each widget, set the **UI scale** (80–200%, every widget together),
   choose a **refresh rate**, open **Settings…**, or Exit. Windows hides new tray

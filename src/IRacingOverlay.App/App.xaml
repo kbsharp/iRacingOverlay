@@ -396,8 +396,11 @@
             <Setter Property="Foreground" Value="{StaticResource Warning}" />
         </Style>
 
-        <!-- Flat button used by the dev control panel -->
-        <Style x:Key="DevButton" TargetType="Button">
+        <!-- The app's one button: flat, rounded, accent on hover. Used by the
+             settings window, the welcome card and the dev control panel - it was
+             called DevButton while the panel was its only caller, which stopped
+             being true the moment a shipping surface reached for it. -->
+        <Style x:Key="PanelButton" TargetType="Button">
             <Setter Property="Background" Value="#1FFFFFFF" />
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
             <Setter Property="BorderThickness" Value="0" />

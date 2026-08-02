@@ -1351,6 +1351,52 @@ throwaway stress harness per the dev-controls convention.)
   widget's lap-up/lap-down states, the last car in the pits). So the radar
   learns the track within a lap and shows a believably angled pack.
 
+## First run — `WelcomeWindow` + `Core.Onboarding.FirstRunGate`
+
+One card, once per install, and then never again. It exists because the app's
+opening move is otherwise silence: the tray icon is behind Windows' `^` overflow
+arrow, the panels hide themselves until the sim connects, and the radar and all
+three strategy strips hide until they have something to say — a set of behaviours
+that reads as "nothing happened" the first time and "it's broken" the second.
+
+**What it says.** Three labelled lines, in the panel material every widget uses:
+*ON NOW* (Standings, Relative and Fuel are up; drag to move, corner to resize),
+*ON DEMAND* (the radar and the strategy calls appear on their own — nothing is
+missing if you can't see them yet), *THE MENU* (everything else is on the tray
+icon, behind the `^` beside the clock). Under the rule, the line that answers the
+likeliest first contact of all: panels stay hidden until iRacing is running.
+A single **Got it** button, which is also `IsDefault` so Enter works.
+
+**When it appears** is the whole of `FirstRunGate` (pure, tested), and the two
+rules it holds pull against each other:
+
+- **Never while the car is moving.** A racing overlay that puts a card with a
+  button on it over the track at 200 km/h has failed at being a racing overlay.
+  `FirstRunGate.IsDriving` reads the sim's own on-track flag plus the player
+  car's `OnPitRoad`, so the garage, the box and the pit lane all count as quiet.
+- **But it must still be seen.** So a launch that lands mid-session doesn't spend
+  the card — it stays *pending* until a quiet moment. Driving off with the card
+  actually on screen retires it (they had it in front of them and got on with the
+  session); driving with it never shown leaves it for the next time they come in.
+
+The common path never involves telemetry at all: the overlay is normally started
+before iRacing, so the composition root gives the gate one observation at startup
+**only when no sim is attached** — where a screen with nothing on it is exactly
+what the card is there to explain. With a sim already connected the first
+telemetry frame decides a few milliseconds later instead; showing it regardless
+would put the card up and let that frame retire it unread. A sim *closing* also
+counts as a quiet moment, so a pending card doesn't wait for the next launch.
+
+`OverlaySettings.HasSeenWelcome` persists it — state rather than a preference,
+one-way, and absent from an older settings file means false, which is right:
+those users have never seen it either. There is no setting to bring it back;
+it's an introduction, not a help page.
+
+Rendered by `render.ps1 welcome` like any widget. Not a widget in any other
+sense: no view model, no tray toggle, no settings entry and no resize grip,
+though it is draggable (it opens centred on the primary screen, which won't suit
+every rig) and takes the shared UI scale.
+
 ## Dev experience
 
 ### System tray icon — `TrayIconService`
@@ -1998,7 +2044,7 @@ on the content root (see the tray icon section).
 
 ## Test coverage
 
-**761 xUnit tests across 56 files**, all in `IRacingOverlay.Core.Tests` (the
+**824 xUnit tests across 58 files**, all in `IRacingOverlay.Core.Tests` (the
 `App` and `Infrastructure` projects are intentionally not unit tested — see
 [DEVELOPMENT.md](DEVELOPMENT.md#testing-conventions)):
 
@@ -2059,6 +2105,7 @@ on the content root (see the tray icon section).
 | `Settings/SettingsLocationTests.cs` | Installed vs source-build folder selection |
 | `Settings/WidgetVisibilityTests.cs` | `ShouldShow(isEnabled, isSimConnected, hideWhenSimClosed)` across every combination |
 | `Demo/RacePresetsTests.cs` / `Demo/DemoFieldPlannerTests.cs` | The demo race presets and the largest-remainder split of a grid across their classes, guaranteeing every class and the player's class a seat |
+| `Onboarding/FirstRunGateTests.cs` | The welcome card's timing: shown once on the first quiet observation, not re-shown per frame, retired by driving off with it up, left pending when the app starts mid-drive, dismissal recorded even if it was never on screen; driving vs the pit lane, the garage, and a player car missing from the field |
 
 ## What isn't here
 

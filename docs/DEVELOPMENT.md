@@ -141,7 +141,7 @@ of seconds, so it hasn't been worth adding.
 
   Targets: `standings`, `relative`, `relative-traffic`, `fuel`, `fuel-pit-exit`,
   `fuel-save`, `fuel-multistop`, `radar`, `radar-danger`, `radar-unresolved`,
-  `delta`, `track-map`, `track-map-learning`, `settings`.
+  `delta`, `track-map`, `track-map-learning`, `settings`, `welcome`.
   **Rendering everything is the default** and costs barely more than rendering
   one — all the view models are fed from a single demo session, and the slow part
   is wall-clock demo laps (the fuel burn average needs ~35 s of them), not the

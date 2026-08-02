@@ -113,20 +113,7 @@ nag-free UI as glue, exactly like settings.
 one line in the tray menu, and nothing at all over the sim. A racing overlay
 that pops a dialog at 200kph has failed at being a racing overlay.
 
-### 1.4 First run — **S, outsized value**
-
-Today the app appears and says nothing. For a product whose entire pitch is
-"the decisions are already made", the first 30 seconds should say so: one
-dismissible card, in the pits, naming the three default panels, pointing at the
-tray icon (which Windows has hidden behind the `^` chevron), and saying that
-the radar and the strategy strips appear on their own when they have something
-to say. Never shown again.
-
-This is also where "widgets that self-hide" stops reading as "widgets that are
-broken", which is currently a real first-contact risk with the radar and all
-three strategy strips.
-
-### 1.5 Global hotkeys — **M**
+### 1.4 Global hotkeys — **M**
 
 Bind a key or a wheel button to show/hide all overlays, or one of them. Every
 competitor has this and it is the one interaction that genuinely happens *while
@@ -139,7 +126,7 @@ arrive as joystick input rather than keystrokes, so either read them via the
 sim's own `dc`/button telemetry where possible, or scope v1 to keyboard and say
 so.
 
-### 1.6 Per-session-type profiles — **M**
+### 1.5 Per-session-type profiles — **M**
 
 The practice layout genuinely isn't the race layout: practice wants the delta
 bar and the track map, a race wants the relative and the strategy strips.
@@ -151,7 +138,7 @@ This is the customization axis that fits the product — it removes a decision
 rather than adding a control matrix. Column pickers remain out
 ([DECISIONS.md](DECISIONS.md#the-default-is-the-product--no-column-pickers-no-layout-editor)).
 
-### 1.7 Retire both `EXPERIMENTAL` chips — **S, principled**
+### 1.6 Retire both `EXPERIMENTAL` chips — **S, principled**
 
 A paid 1.0 should not ship a settings window with two amber "this bit isn't
 finished" labels. Rule 3 says a toggle is a staging area, so each one now gets
@@ -170,7 +157,7 @@ resolved:
   carries a unit (`-0.4s/lap`) and loses the tag, or it goes and the countdown
   alone stays. Either way the chip goes.
 
-### 1.8 Diagnostics you can hand over — **S**
+### 1.7 Diagnostics you can hand over — **S**
 
 The app collects no telemetry on purpose, so support depends entirely on the
 user being able to describe what happened. A *Copy diagnostics* button in
@@ -261,7 +248,7 @@ holds current pace, nobody stops), and self-suppresses when the rates aren't
 confident or the flag is too far out for a projection to mean anything —
 exactly as the traffic forecast does past three laps.
 
-This also resolves the parked pace-trend column one way or the other (see 1.7).
+This also resolves the parked pace-trend column one way or the other (see 1.6).
 
 ### 2.5 Who jumps you if they stop — **M**
 
@@ -483,6 +470,13 @@ Each one is a small change gated on someone actually driving.
   want revisiting.
 - **The fuel bar and the delta emphasis at racing speed**, and chip contrast
   over moving scenery rather than a flat backdrop.
+- **The welcome card's moment.** It's shown once ever, so it gets one chance to
+  be right. Two things a render can't settle: whether a driver sitting in the
+  garage actually *reads* it or clicks it away, and whether the pending case —
+  installed mid-session, card held back until they pit — lands as thoughtful or
+  as the app talking at the worst possible time. If the second one reads badly,
+  the fix is to restrict it to before the first out-lap and drop the pending
+  rule.
 
 ---
 

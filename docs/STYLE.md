@@ -269,6 +269,12 @@ each widget is allowed to look like what it is:
   because at map scale a field of numbered marks is mush.
 - **Delta** — one number and a bar, fixed width so nothing reflows as the sign
   changes.
+- **Welcome card** — not a widget: the app introducing itself, once. Same
+  material, same header, same `Caption` vocabulary for its three labels — but
+  it's the only surface here that writes in **sentences**, because it's the only
+  one that has to be *read* rather than glanced at. That licence is bounded by
+  how long it exists: seconds, once per install. Nothing else in the app gets to
+  talk.
 
 ---
 
@@ -377,6 +383,12 @@ aren't there, which is correct behaviour presented as absence.
 
 **Risk.** Overdoing it. These states must stay smaller and quieter than the
 real thing, or the empty app looks busier than the working one.
+
+**Half of this shipped elsewhere.** The first-run welcome card now says, in
+words and once, that the radar and the strategy strips appear on their own —
+which defuses the *first* misreading. It doesn't do the widgets' job: on the
+tenth session the radar's placeholder still has to read as "not yet" on its own,
+without a card having explained it. This move is still owed.
 
 ### 6. Panel opacity as the one adjustable material property
 

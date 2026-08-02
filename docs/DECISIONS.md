@@ -89,6 +89,36 @@ panel and, unlike the radar, it doesn't hide itself. The same pass moved the
 fuel widget clear of the standings' right edge (`600` → `664`), which it had
 overlapped by ~40px on first run.
 
+### The first 30 seconds get one card, and it waits for the pits (shipped)
+
+Every good behaviour in this app is silent, and silence is indistinguishable
+from breakage on a first run. The tray icon is behind Windows' `^`, the panels
+hide until the sim connects, the radar and all three strategy strips hide until
+they have something to say. Nothing there is wrong; it just adds up to a first
+launch where **nothing visibly happens**, and a second one where the missing
+radar reads as a fault.
+
+So: one card, once per install, saying what's on, what appears on its own, and
+where the menu is — and then never again. It's an introduction, not a help page,
+which is why there's no setting to bring it back and no second card anywhere.
+
+The interesting part is the timing, because two rules pull against each other.
+It must **never** appear while the car is moving — a card with a button on it at
+200 km/h is the exact failure the trial nag is also forbidden. But it must still
+be *seen*, so it can't simply be skipped when the app starts mid-session. The
+gate resolves that by keeping the card **pending** rather than spending it: it
+appears at the first quiet moment (the garage, the box, the pit lane, or no sim
+attached at all), and driving off with it on screen is what retires it. Driving
+with it never shown leaves it for the next time you come in.
+
+That distinction also settled the startup call. The obvious implementation —
+show it as the app comes up — puts the card on screen for one frame and then
+lets the first telemetry frame retire it unread, for the one user who had
+iRacing already running and was out on track. So the startup observation only
+fires when **no sim is attached**, which is the common case anyway: the overlay
+is normally started first, and a screen with nothing on it is precisely what the
+card exists to explain.
+
 ### One sim, on purpose
 
 RaceLab covers seven. Every sim added is a second telemetry model, a second set

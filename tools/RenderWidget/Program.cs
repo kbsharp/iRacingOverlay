@@ -48,7 +48,7 @@ internal static class Program
     private static readonly string[] AllTargets =
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
          "fuel-multistop", "radar", "radar-danger", "radar-unresolved", "delta", "track-map",
-         "track-map-learning", "settings"];
+         "track-map-learning", "settings", "welcome"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -202,9 +202,9 @@ internal static class Program
     {
         var results = new List<(string, Window)>();
 
-        // The settings window isn't telemetry-driven, so it's built outside the
-        // demo session entirely.
-        var telemetryTargets = targets.Where(t => t != "settings").ToList();
+        // The settings window and the welcome card aren't telemetry-driven, so
+        // they're built outside the demo session entirely.
+        var telemetryTargets = targets.Where(t => t is not ("settings" or "welcome")).ToList();
 
         if (telemetryTargets.Count > 0)
         {
@@ -214,6 +214,12 @@ internal static class Program
         if (targets.Contains("settings"))
         {
             results.Add(("settings", BuildSettingsWindow()));
+        }
+
+        if (targets.Contains("welcome"))
+        {
+            // Static copy, no data: what renders is the whole widget.
+            results.Add(("welcome", new IRacingOverlay.App.WelcomeWindow()));
         }
 
         return results;

@@ -163,6 +163,11 @@ public sealed class SettingsService
     public void SetShowRatingChips(bool showRatingChips)
         => Update(_current with { ShowRatingChips = showRatingChips });
 
+    /// <summary>Records that the first-run welcome card is finished with. One-way:
+    /// nothing ever sets it back, so the card is shown once per install.</summary>
+    public void SetHasSeenWelcome()
+        => Update(_current with { HasSeenWelcome = true });
+
     /// <summary>Forgets every saved window position <b>and</b> per-widget size, so
     /// the next launch puts each widget back at its default corner at the shared UI
     /// scale. The recovery path for a layout that's been dragged somewhere unusable
