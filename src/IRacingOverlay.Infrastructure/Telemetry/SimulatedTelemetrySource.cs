@@ -112,15 +112,15 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
     private bool _setupModified;
     private CarLeftRight _carLeftRight = CarLeftRight.Clear;
 
+    /// <summary>Latches the first tick failure so a fault that repeats every frame
+    /// is reported once rather than 30 times a second. Only ever touched inside
+    /// <see cref="_tickGate"/>, so it needs no lock of its own.</summary>
+    private bool _faultReported;
+
     public event EventHandler<TelemetrySnapshot>? TelemetryReceived;
     public event EventHandler<SessionMetadata>? SessionMetadataReceived;
     public event EventHandler<bool>? ConnectionChanged;
-
-    // The simulated source has no failure modes; the event exists only to
-    // satisfy the contract.
-#pragma warning disable CS0067
     public event EventHandler<Exception>? ErrorOccurred;
-#pragma warning restore CS0067
 
     public SimulatedTelemetrySource()
     {
@@ -336,6 +336,25 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, IDemoControls
             // re-broadcast metadata every tick rather than once at connect time.
             SessionMetadataReceived?.Invoke(this, BuildMetadata());
             TelemetryReceived?.Invoke(this, snapshot);
+        }
+        catch (Exception exception)
+        {
+            // This runs on a thread-pool thread (System.Threading.Timer), where an
+            // unhandled exception takes the whole process down - and that is exactly
+            // how the one real bug out of this file presented: the app vanished with
+            // nothing on screen, and it took Windows Event Log forensics to find.
+            // Surfacing it instead puts "Telemetry error" on every widget and the
+            // stack trace in the debug output, which is the difference between a
+            // five-minute diagnosis and an afternoon of them.
+            //
+            // Demo-mode only, so limping on with stale data is the right trade: a
+            // dev tool that keeps drawing while telling you it's broken beats one
+            // that disappears. The live source has its own error path via the SDK.
+            if (!_faultReported)
+            {
+                _faultReported = true;
+                ErrorOccurred?.Invoke(this, exception);
+            }
         }
         finally
         {
