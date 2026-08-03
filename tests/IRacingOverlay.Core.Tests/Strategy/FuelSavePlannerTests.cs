@@ -150,6 +150,89 @@ public class FuelSavePlannerTests
         Assert.Null(plan.PitLossSeconds);
     }
 
+    // ---- The splash-and-dash case ------------------------------------------
+
+    [Fact]
+    public void SmallFillWithAQuickerStopSeen_PricesTheSplashToo()
+    {
+        // 10 L into a 65 L tank is a splash, and the field's quickest stop has been
+        // five seconds under its typical one - so there is a genuine third option.
+        var plan = FuelSavePlanner.Compute(
+            Strategy(saveTarget: 2.1, laps: 20, willFinish: false),
+            averageLitersPerLap: 2.5,
+            Cost(secondsPerLiter: 2.0, lowest: 2.0, spread: 0.5),
+            pitLossSeconds: 29,
+            fastestPitLossSeconds: 24,
+            tankCapacityLiters: 65);
+
+        Assert.Equal(24, plan.SplashLossSeconds);
+    }
+
+    [Fact]
+    public void FillTooBigToBeASplash_NamesNoSplash()
+    {
+        // 10 L is a splash into 65 L and not into 30 L. Quoting the field's quickest
+        // stop against a fill that size would be quoting their short stop against a
+        // long one.
+        var plan = FuelSavePlanner.Compute(
+            Strategy(saveTarget: 2.1, laps: 20, willFinish: false),
+            averageLitersPerLap: 2.5,
+            Cost(secondsPerLiter: 2.0, lowest: 2.0, spread: 0.5),
+            pitLossSeconds: 29,
+            fastestPitLossSeconds: 24,
+            tankCapacityLiters: 30);
+
+        Assert.Null(plan.SplashLossSeconds);
+    }
+
+    [Fact]
+    public void LaneThatBarelyVaries_NamesNoSplash()
+    {
+        // The quickest stop is a second under the typical one, so "stop" and
+        // "splash" are the same call written twice.
+        var plan = FuelSavePlanner.Compute(
+            Strategy(saveTarget: 2.1, laps: 20, willFinish: false),
+            averageLitersPerLap: 2.5,
+            Cost(secondsPerLiter: 2.0, lowest: 2.0, spread: 0.5),
+            pitLossSeconds: 29,
+            fastestPitLossSeconds: 28,
+            tankCapacityLiters: 65);
+
+        Assert.Null(plan.SplashLossSeconds);
+    }
+
+    [Fact]
+    public void NoTankCapacity_NamesNoSplash()
+    {
+        // Without a capacity there is no way to say whether the fill is a splash,
+        // and the figure degrades to nothing exactly as the tank gauge does.
+        var plan = FuelSavePlanner.Compute(
+            Strategy(saveTarget: 2.1, laps: 20, willFinish: false),
+            averageLitersPerLap: 2.5,
+            Cost(secondsPerLiter: 2.0, lowest: 2.0, spread: 0.5),
+            pitLossSeconds: 29,
+            fastestPitLossSeconds: 24,
+            tankCapacityLiters: 0);
+
+        Assert.Null(plan.SplashLossSeconds);
+    }
+
+    [Fact]
+    public void NoPitLossLearned_NamesNoSplashEither()
+    {
+        // Both come off the same samples, so there is never one without the other -
+        // and a splash figure with nothing to compare it to says nothing.
+        var plan = FuelSavePlanner.Compute(
+            Strategy(saveTarget: 2.1, laps: 20, willFinish: false),
+            averageLitersPerLap: 2.5,
+            Cost(secondsPerLiter: 2.0, lowest: 2.0, spread: 0.5),
+            pitLossSeconds: null,
+            fastestPitLossSeconds: 24,
+            tankCapacityLiters: 65);
+
+        Assert.Null(plan.SplashLossSeconds);
+    }
+
     private static FuelStrategy Strategy(double saveTarget, double laps, bool willFinish) =>
         new(
             RaceLapsRemaining: laps,

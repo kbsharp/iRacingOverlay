@@ -45,6 +45,33 @@ public class PitLossTrackerTests
     }
 
     [Fact]
+    public void ThreeStops_AlsoLearnsTheQuickestOne()
+    {
+        // The splash-and-dash stand-in: a stop that only takes a few litres is the
+        // shortest kind there is, and the shortest one the field has made is the
+        // only measurement of that the sim can give.
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 10, exitF2: 38); // 28
+        Stop(tracker, carIdx: 2, entryF2: 20, exitF2: 50); // 30
+        Stop(tracker, carIdx: 3, entryF2: 5, exitF2: 29);  // 24
+
+        Assert.Equal(24, tracker.FastestLossSeconds);
+        Assert.Equal(28, tracker.MedianLossSeconds);
+    }
+
+    [Fact]
+    public void QuickestStop_WaitsForTheSameThreeSamplesTheMedianDoes()
+    {
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 10, exitF2: 34); // 24
+        Stop(tracker, carIdx: 2, entryF2: 20, exitF2: 50); // 30
+
+        Assert.Null(tracker.FastestLossSeconds);
+    }
+
+    [Fact]
     public void EvenSampleCount_AveragesTheMiddlePair()
     {
         var tracker = new PitLossTracker();

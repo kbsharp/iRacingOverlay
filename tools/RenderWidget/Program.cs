@@ -782,15 +782,21 @@ internal static class Program
         var lap = 1;
 
         // The stop cost, staged the same way the pit-exit render does it - three
-        // crossings, because that is the tracker's threshold.
+        // crossings, because that is the tracker's threshold. Their costs differ
+        // here rather than matching: the splash figure is the *quickest* stop the
+        // field has made, so a lane where every stop is identical correctly has no
+        // splash to name.
+        double[] stopCosts = [29, 31, 24];
         var atStart = Racing(frame, lap, fuel, time, lapsRemaining);
+        var stopIndex = 0;
         foreach (var carIdx in PitStopCarIndexes(atStart))
         {
             var before = FindF2(atStart, carIdx);
+            var cost = stopCosts[stopIndex++ % stopCosts.Length];
 
             vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: false, f2: before));
             vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: true, f2: before));
-            vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: false, f2: before + 29));
+            vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: false, f2: (float)(before + cost)));
         }
 
         foreach (var burn in burns)

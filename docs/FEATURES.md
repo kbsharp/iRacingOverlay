@@ -1077,7 +1077,7 @@ both in seconds, so they can be compared at a glance.
 
 ```
 SAVING COSTS   7.1s                        vs 29s to pit
-0.5s/lap slower for 14 laps
+0.5s/lap slower for 14 laps · splash ~24s
 ```
 
 The widget already showed a **save target** ("SAVE TO 2.10 /lap"). What it never
@@ -1129,6 +1129,27 @@ exchange rate and the learned pit loss:
 - No verdict is returned. Two numbers in the same unit are the sentence; a
   recommendation would only hide which of them was doing the work.
 
+**The third way out — `splash ~24s`.** Real races trade a full stop for a short
+splash far more often than they trade it for either extreme, so that middle
+option is priced too. The sim publishes **no fill rate**, so the stationary half
+of a stop cannot be computed — but the **quickest stop the field has actually
+made** (`PitLossTracker.FastestLossSeconds`) is a measurement of what a short
+stop costs here, and that is the figure quoted. Minimum rather than median on
+purpose: the median is a typical *full* service, which is the wrong thing to
+price a splash against.
+
+It only appears when both gates pass:
+- The fill being priced is **≤ 25% of the tank**. Beyond that, quoting the
+  field's quickest stop would be quoting somebody else's short stop against your
+  long one. No tank capacity means no splash figure, the same silence the gauge
+  and the pit window keep.
+- The field's quickest stop is at least **2s** under its typical one. Under that
+  the lane simply doesn't vary here, and "stop" and "splash" are the same call
+  written twice.
+
+The `~` is load-bearing. This is a stop somebody else made standing in for one
+nobody has measured — not a number computed from a rate the sim never gave.
+
 **Displayed fields:**
 - **Total cost of saving** ("7.1s") — a tenth below ten seconds, whole seconds
   above. Quoting "34.2s" against a pit loss shown as "29s" would claim a precision
@@ -1136,8 +1157,10 @@ exchange rate and the learned pit loss:
 - **The alternative** ("vs 29s to pit") — omitted until 3 stops have been observed.
   The strip still prices saving in that case; it just has nothing honest to weigh
   it against yet.
-- **The working** ("0.5s/lap slower for 14 laps") — the rate with its unit and the
-  laps it runs for, which is the part a driver can check on the next lap.
+- **The working** ("0.5s/lap slower for 14 laps · splash ~24s") — the rate with
+  its unit and the laps it runs for, which is the part a driver can check on the
+  next lap, plus the splash when there is one. The splash rides here rather than
+  beside the pit figure because the headline row has no width left for it.
 - **No colour and no toggle.** A hue here would collide with the green/red the
   margin badge owns, and the strip is either a live decision or it isn't on
   screen — the same reason the pit-exit and traffic strips carry no setting.
@@ -1149,16 +1172,21 @@ exchange rate and the learned pit loss:
 - The exchange rate is a straight line through a stint. Real fuel saving isn't
   linear at the extremes — the last tenth of a litre costs more than the first —
   which is why the planner refuses to read far past the observed range.
-- It assumes saving to the target *removes* the stop. It doesn't model a shorter
-  splash — saving trims a whole stop or nothing. (The "Add" figure upstream does
-  now cap at a tankful and flag `+1 stop` in a multi-stop race, but this strip
-  still prices a single remaining stop.)
+- The headline still prices saving as *removing* the stop; the splash figure sits
+  alongside it as a third option rather than being folded into the comparison.
+  ("Add" upstream caps at a tankful and flags `+1 stop` in a multi-stop race, but
+  this strip prices a single remaining stop.)
+- The splash figure is somebody else's stop. If the field's quickest was a car
+  taking nothing at all, it's a floor rather than an estimate — which is what the
+  `~` says and why the typical loss stays on screen beside it.
 - Both halves are estimates of *typical* behaviour: the pit loss is what the field
   has been taking, not what your stop will take (see the pit-exit strip's
   limitations), and the save cost is your recent laps, not this one.
 - The demo can't produce it — its race is comfortable and its lap times don't
   respond to burn — so `render.ps1 fuel-save` stages a ten-lap stint plus three
-  pit-road crossings and runs them through the real trackers, planner and bindings.
+  pit-road crossings and runs them through the real trackers, planner and
+  bindings. Those three stops cost 29s, 31s and 24s rather than matching, so the
+  splash figure has something to be quicker *than*.
 
 ### Radar — `RadarWindow` / `RadarViewModel` + `Core.Radar`
 
@@ -2447,15 +2475,15 @@ on the content root (see the tray icon section).
 | `Settings/UnitPreferencesTests.cs` | Metric defaults, valid choices preserved, undefined enum value → metric |
 | `Formatting/UnitFormatTests.cs` | Fuel L/gal, whole-unit fuel for planned fills, temperature °C/°F, speed kph/mph conversion; placeholders; equal precision across units; agreement with `TelemetryFormat.ToKph` |
 | `Settings/LayoutGuardTests.cs` | Scale sanitizing (band + non-finite), on-screen validation across a multi-monitor virtual desktop |
-| `Strategy/PitLossTrackerTests.cs` | Learning the lane cost: both-edges-required measurement, entry taken from the last on-track frame, already-in-lane and disconnect cases ignored, median over samples, implausible stops rejected, rolling window, session reset |
+| `Strategy/PitLossTrackerTests.cs` | Learning the lane cost: both-edges-required measurement, entry taken from the last on-track frame, already-in-lane and disconnect cases ignored, median over samples, the quickest stop learned on the same three-sample threshold, implausible stops rejected, rolling window, session reset |
 | `Strategy/PitExitProjectorTests.cs` | Rejoin projection: no-loss/non-race suppression, position and places lost, empty road behind, car ahead/behind naming and gaps, class vs overall counting, lapped cars sorting by time, unclassified gaps and pace cars ignored |
 | `Formatting/PitExitFormatTests.cs` | Projection as a sentence: position, suppressed zero-loss arrow, whole-second cost vs one-decimal gaps, class-leader and last-place degradations, clear track |
 | `Strategy/TrafficForecasterTests.cs` | Faster-class car behind and closing forecast (gap, rate, laps, sector); same-class/slower/ahead/too-far/in-pits/off-roster/player-in-pits/null-metadata all suppressed; most-imminent picked across classes; forecast without sector boundaries |
 | `Session/TrackSectorsTests.cs` | Lap fraction → 1-based sector, projected position wrapped past the line, no-boundaries/non-finite → null, single sector |
 | `Formatting/TrafficFormatTests.cs` | Car label (class + number, number omitted when missing), "when · where" sentence, sector dropped when unknown, empty for no threat |
 | `Strategy/SaveCostTrackerTests.cs` | Learning seconds-per-litre from the player's laps: sample minimum, exchange rate recovered from spread, flat-burn and inverted fits rejected, slow outlier lap discarded, refuel/pit-touched/pit-started/skipped laps not recorded, rolling window, reset |
-| `Strategy/FuelSavePlannerTests.cs` | Pricing save vs stop: both sides in seconds, suppressed when the tank already reaches the finish or the cost isn't learned, priced without a pit loss, extrapolation limit at one observed range (inclusive), target above current burn, whole-lap rounding, zero pit loss treated as unknown |
-| `Formatting/FuelSaveFormatTests.cs` | Total cost precision (tenth under 10s, whole above), "vs 29s to pit" alternative and its absence, working line with unit + lap count, singular last lap, placeholders for no plan |
+| `Strategy/FuelSavePlannerTests.cs` | Pricing save vs stop: both sides in seconds, suppressed when the tank already reaches the finish or the cost isn't learned, priced without a pit loss, extrapolation limit at one observed range (inclusive), target above current burn, whole-lap rounding, zero pit loss treated as unknown; the splash priced only for a fill inside a quarter-tank against a lane whose quickest stop is meaningfully quicker, and suppressed without a capacity or a learned loss |
+| `Formatting/FuelSaveFormatTests.cs` | Total cost precision (tenth under 10s, whole above), "vs 29s to pit" alternative and its absence, working line with unit + lap count and the splash clause, singular last lap, placeholders for no plan |
 | `Strategy/PitWindowCalculatorTests.cs` | Naming both edges and counting down to each, the closing edge holding still across a lap, no window when the tank reaches the finish, multi-stop opening immediately, an already-passed opening clamped to the current lap, missing capacity/burn/race-length/lap number, a tank too small for a lap, the safety margin moving the opening, and the opening lap being the first whose fill fits the tank |
 | `Strategy/StintPlannerTests.cs` | Laying out the stops: fills to capacity until a final stop that takes only what's needed, the first stop matching the pit window's closing lap, the count agreeing with the `+n stops` note, every stint fitting in the tank, a single stop not being a plan, suppression when the tank reaches the finish or an input is missing, an absurd race length staying bounded, and the plan holding still across a lap |
 | `Formatting/StintPlanFormatTests.cs` | Three stops drawn in full, more than three drawing two plus `+n more`, gallons converted whole, placeholders for no plan and for a single stop |
