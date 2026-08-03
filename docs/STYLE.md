@@ -345,7 +345,10 @@ picking the number.
 
 **Problem.** The `▼n` glyph means "places lost" in two widgets and is red in
 one and amber in the other. The standings' position-change arrow is `Negative`;
-the pit-exit strip's places-lost is `Warning`.
+the pit-exit strip's places-lost is `Warning`. The relative's projected-finish
+strip now draws the same glyph a **third** time and deliberately declined to
+pick — it renders in `TextSecondary`, no hue at all, until this move settles the
+question. Three widgets is where a rule stops being optional.
 
 **Evidence.** The XAML comment on the pit-exit arrow argues the case honestly —
 *"losing places to a stop you had to make is the cost of racing, not a warning;

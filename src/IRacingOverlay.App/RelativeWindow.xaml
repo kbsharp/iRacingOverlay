@@ -412,6 +412,51 @@
                                Foreground="{StaticResource TextPrimary}" />
                 </StackPanel>
 
+                <!-- Projected finish: run every in-class rival's measured closing
+                     rate out to the flag and count who ends up where. This is the
+                     catch/defend maths that was switched off on the rows, in the
+                     only form that needs no teaching - a position, and the places
+                     it is away from the one you hold now.
+
+                     The assumption rides on the same line, right-aligned: these are
+                     the last minute's rates run forward, not a race simulated. It
+                     collapses outside a race, past ten laps to the flag, and
+                     whenever nobody's gap is moving in a way that minute can vouch
+                     for - so it turns up when the answer is a decision.
+
+                     No colour on the arrow. Green/red here would collide with the
+                     delta column, and ▲/▼ is red in the standings and amber on the
+                     fuel widget already - this strip stays out of that argument
+                     until it's settled (STYLE.md move 3). -->
+                <DockPanel Margin="0,5,0,0"
+                           Visibility="{Binding HasFinish, Converter={StaticResource BoolToVis}}">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="AT THE FLAG"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource Caption}" />
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="{Binding FinishPositionText}"
+                               Margin="7,0,0,0"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding FinishBasisText}"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource Caption}"
+                               Foreground="{StaticResource TextMuted}" />
+                    <TextBlock Text="{Binding FinishChangeText}"
+                               Margin="6,0,6,0"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextSecondary}"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
             </StackPanel>
         </Border>
 
