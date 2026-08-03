@@ -47,11 +47,11 @@ item.
 The six widgets are close to finished. The thing that makes this a product
 rather than a nicer irDashies is the **strategy layer** — the calls a race
 engineer makes on the radio, drawn continuously, each one showing the
-measurement it used so you can tell when it's wrong. Seven of those calls exist
+measurement it used so you can tell when it's wrong. Eight of those calls exist
 (pit-exit projection, push-or-save, traffic meeting point, the pit window, the
-stint plan, the stint outlook and the projected finish). What's left of the
-engineer's job — who jumps you if they stop, and the splash-and-dash — is the
-rest of Phase 2, and it's the reason anyone pays.
+stint plan, the stint outlook, the projected finish and the rivals' stops). What
+is left of the engineer's job is the splash-and-dash and the under-yellow stop —
+the last of Phase 2, which is the reason anyone pays.
 
 Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
 Everything after is the difference between a good tool and one people
@@ -179,21 +179,6 @@ SDK variables came back absent, the active track/car, and the tail of
 **This is the reason to pay.** Everything here is measured or published
 arithmetic, all of it in laps and seconds, and none of it is drawn by any
 overlay on the market.
-
-### 2.4 Who jumps you if they stop — **M**
-
-```
-IF #63 STOPS NOW   they rejoin 4.1s behind you
-```
-
-The pit-exit projector already turns a learned lane cost plus `F2Time` into a
-rejoin position. Running it for the cars *around* you answers the other half of
-the stop decision — whether the car you're covering can undercut you at all.
-
-Crucially this needs **no rival fuel data** (which the sim doesn't publish): it
-is entirely their current gap plus the same field-learned pit loss, so it stays
-inside rule 3. Restrict to the nearest one or two rivals in class; a list of
-twelve is a spreadsheet, not a call.
 
 ### 2.5 The splash-and-dash case — **S**
 

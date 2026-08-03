@@ -77,6 +77,11 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private string _pitExitCostText = string.Empty;
     private string _pitExitNeighboursText = string.Empty;
 
+    private bool _hasRivalStop;
+    private string _rivalStopQuestionText = string.Empty;
+    private string _rivalStopOutcomeText = TelemetryFormat.Placeholder;
+    private string _rivalStopWorkingText = string.Empty;
+
     private string _setupNameText = TelemetryFormat.Placeholder;
     private bool _isSetupModified;
     private string _sessionTypeText = "SESSION";
@@ -446,6 +451,39 @@ public sealed class FuelViewModel : OverlayViewModelBase
         private set => SetProperty(ref _pitExitNeighboursText, value);
     }
 
+    /// <summary>
+    /// Whether the rivals'-stop projection is shown at all. Same gates as the
+    /// pit-exit strip above it - a race, and a learned lane cost - plus somebody in
+    /// class with a classified gap to price.
+    /// </summary>
+    public bool HasRivalStop
+    {
+        get => _hasRivalStop;
+        private set => SetProperty(ref _hasRivalStop, value);
+    }
+
+    /// <summary>The question, with the car in it, e.g. "IF #63 PITS NOW".</summary>
+    public string RivalStopQuestionText
+    {
+        get => _rivalStopQuestionText;
+        private set => SetProperty(ref _rivalStopQuestionText, value);
+    }
+
+    /// <summary>Where their stop leaves them, e.g. "4.1s behind you".</summary>
+    public string RivalStopOutcomeText
+    {
+        get => _rivalStopOutcomeText;
+        private set => SetProperty(ref _rivalStopOutcomeText, value);
+    }
+
+    /// <summary>The rival on the other side and the lane cost it spent, e.g.
+    /// "#12 would rejoin 34s behind you · costs them 29s".</summary>
+    public string RivalStopWorkingText
+    {
+        get => _rivalStopWorkingText;
+        private set => SetProperty(ref _rivalStopWorkingText, value);
+    }
+
     public override void ApplySessionMetadata(SessionMetadata metadata) => _metadata = metadata;
 
     public override void ApplySettings(OverlaySettings settings)
@@ -665,6 +703,15 @@ public sealed class FuelViewModel : OverlayViewModelBase
         PitExitLostText = PitExitFormat.PositionsLost(projection);
         PitExitCostText = PitExitFormat.Cost(projection);
         PitExitNeighboursText = PitExitFormat.Neighbours(projection);
+
+        // The same arithmetic pointed at the people the driver is racing.
+        var rivals = RivalStopProjector.Compute(
+            snapshot, _metadata, _pitLossTracker.MedianLossSeconds);
+
+        HasRivalStop = rivals.HasProjection;
+        RivalStopQuestionText = RivalStopFormat.Question(rivals);
+        RivalStopOutcomeText = RivalStopFormat.Outcome(rivals);
+        RivalStopWorkingText = RivalStopFormat.Working(rivals);
     }
 
     private void RenderGauge(double fuelLiters, double? fuelToFinishLiters)
