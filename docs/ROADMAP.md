@@ -47,11 +47,11 @@ item.
 The six widgets are close to finished. The thing that makes this a product
 rather than a nicer irDashies is the **strategy layer** — the calls a race
 engineer makes on the radio, drawn continuously, each one showing the
-measurement it used so you can tell when it's wrong. Three of those calls exist
-(pit-exit projection, push-or-save, traffic meeting point). The rest of the
-engineer's job — *when* is the window, how long is the stint worth, where do
-you actually finish, who jumps you if they stop — is Phase 2, and it's the
-reason anyone pays.
+measurement it used so you can tell when it's wrong. Four of those calls exist
+(pit-exit projection, push-or-save, traffic meeting point, and now the pit
+window). The rest of the engineer's job — where the stops fall, how long the
+stint is worth, where you actually finish, who jumps you if they stop — is
+Phase 2, and it's the reason anyone pays.
 
 Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
 Everything after is the difference between a good tool and one people
@@ -153,7 +153,7 @@ resolved:
   **Recommendation: keep, untag, stay opt-in** — it costs nothing when off and
   it genuinely helps in GT3 fields. Decide with the relative-widget question
   under [Research first](#research-first).
-- **Catch/defend pace trend.** Phase 2.4 gives its maths a legible home
+- **Catch/defend pace trend.** Phase 2.3 gives its maths a legible home
   (projected finishing position). Once that lands, the row column either
   carries a unit (`-0.4s/lap`) and loses the tag, or it goes and the countdown
   alone stays. Either way the chip goes.
@@ -174,31 +174,7 @@ SDK variables came back absent, the active track/car, and the tail of
 arithmetic, all of it in laps and seconds, and none of it is drawn by any
 overlay on the market.
 
-### 2.1 Pit window — **the highest value-per-line item in the app. M**
-
-```
-PIT WINDOW    L18 – L24        open in 3
-```
-
-The fuel widget already knows how much to add. It has never said **when**.
-
-- **Opens** at the earliest lap where one fill reaches the finish — i.e. where
-  remaining laps × burn ≤ usable capacity. Stop before it and you've thrown a
-  fill away.
-- **Closes** at the last lap before the tank runs dry at current burn.
-- **"open in 3"** counts down, and the panel says which side of the window you
-  are on.
-
-Every input already exists and is measured: rolling burn (`FuelCalculator`),
-usable capacity (`SessionMetadata.TankCapacityLiters`), laps remaining
-(`FuelStrategyCalculator.EstimateRaceLapsRemaining`). Degrades to nothing
-without capacity, exactly as the tank gauge does. Multi-stop races get the
-*next* window, with the existing `+1 stop` note carrying the rest.
-
-RaceLab draws a pit-window bar; nobody draws one whose edges are computed from
-your own measured burn *and* stated in laps you can act on.
-
-### 2.2 Stint plan — **M**
+### 2.1 Stint plan — **M**
 
 The multi-stop count (`+2 stops`) says how many are left but not where they
 fall. For an endurance stint the plan is the decision:
@@ -207,12 +183,13 @@ fall. For an endurance stint the plan is the decision:
 STOPS   L18 · 62L      L37 · 62L      L54 · 41L
 ```
 
-Straight arithmetic on top of 2.1 — fill to capacity at each stop, last stop
-takes only what's needed. Refuses when race length is unknown. This is what
-turns the fuel widget from a calculator into the thing an endurance driver
-leaves open all race.
+Straight arithmetic on top of the shipped pit window
+([FEATURES.md](FEATURES.md#pit-window--corestrategypitwindowcalculator)) — fill
+to capacity at each stop, last stop takes only what's needed. Refuses when race
+length is unknown. This is what turns the fuel widget from a calculator into the
+thing an endurance driver leaves open all race.
 
-### 2.3 Tyre degradation and the stint that's worth it — **M/L, the second moat item**
+### 2.2 Tyre degradation and the stint that's worth it — **M/L, the second moat item**
 
 ```
 PACE   -0.04 s/lap        stint best ~14 laps
@@ -232,7 +209,7 @@ Nobody draws honest degradation. Most tools that try use a modelled tyre curve;
 this one would use only your last dozen laps and say nothing when they don't
 say anything.
 
-### 2.4 Projected finishing position — **M**
+### 2.3 Projected finishing position — **M**
 
 ```
 AT THE FLAG    P8        ▲2 from here
@@ -251,7 +228,7 @@ exactly as the traffic forecast does past three laps.
 
 This also resolves the parked pace-trend column one way or the other (see 1.6).
 
-### 2.5 Who jumps you if they stop — **M**
+### 2.4 Who jumps you if they stop — **M**
 
 ```
 IF #63 STOPS NOW   they rejoin 4.1s behind you
@@ -266,7 +243,7 @@ is entirely their current gap plus the same field-learned pit loss, so it stays
 inside rule 3. Restrict to the nearest one or two rivals in class; a list of
 twelve is a spreadsheet, not a call.
 
-### 2.6 The splash-and-dash case — **S**
+### 2.5 The splash-and-dash case — **S**
 
 `FuelSavePlanner` currently prices saving as though it removes a whole stop.
 Real races often trade a full stop for a short splash. Price that middle option
@@ -279,7 +256,7 @@ that can't be bounded credibly, the feature is one line of text — "a splash
 would cost less" — and no number, which is better than a number nobody can
 check.
 
-### 2.7 Pit cost under a caution — **research first**
+### 2.6 Pit cost under a caution — **research first**
 
 A stop under yellow costs a fraction of a green-flag stop, and taking it is the
 single biggest strategy swing in any race that has full-course cautions. The
@@ -427,7 +404,7 @@ feature at all — so the research comes before the build.
   strip to say so. Answer it in a real wet session, not by reasoning.
   ([iRacing weather](https://www.iracing.com/weather/),
   [SDK docs](https://sajax.github.io/irsdkdocs/yaml/weekendinfo.html).)
-- **Pit cost under caution (2.7).** How many sessions actually produce enough
+- **Pit cost under caution (2.6).** How many sessions actually produce enough
   under-yellow stops for a median? If the answer is "one in ten races", the
   feature is a single sample and a lie. Check against real race data first.
 - **Manufacturer badge on the relative.** It ships on the standings and moving
@@ -484,7 +461,7 @@ self-review and streaming, not the driver mid-race. Revisit once the core is
 strong and the product is paid for.
 
 - **Input telemetry trace** (throttle/brake/steering).
-- **Lap-time log or graph** (stint review). Note that Phase 2.3's degradation
+- **Lap-time log or graph** (stint review). Note that Phase 2.2's degradation
   fit gives the *decision-shaped* half of this without the chart.
 - **Speed readout** — the car's own dashboard has a speedometer a glance away.
   Cheap to add if a specific use turns up (a pit-limiter cue *would* be a

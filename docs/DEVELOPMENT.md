@@ -140,8 +140,9 @@ of seconds, so it hasn't been worth adding.
   ```
 
   Targets: `standings`, `relative`, `relative-traffic`, `fuel`, `fuel-pit-exit`,
-  `fuel-save`, `fuel-multistop`, `radar`, `radar-danger`, `radar-unresolved`,
-  `delta`, `track-map`, `track-map-learning`, `welcome`, `settings`.
+  `fuel-save`, `fuel-multistop`, `fuel-window`, `radar`, `radar-danger`,
+  `radar-unresolved`, `delta`, `track-map`, `track-map-learning`, `welcome`,
+  `settings`.
   **Rendering everything is the default** and costs barely more than rendering
   one — all the view models are fed from a single demo session, and the slow part
   is wall-clock demo laps (the fuel burn average needs ~35 s of them), not the
@@ -184,6 +185,13 @@ of seconds, so it hasn't been worth adding.
   warmed-up demo frame supplies the tank, a dozen clean laps down from a brim give
   the calculator a burn rate, then the tank is dropped low against a 40-lap race.
   Only the stint is staged; the strategy, formatter and bindings are real.
+
+  `fuel-window` is the pit window in the state it exists for — still ahead, saying
+  "opens in 3" rather than "any time now". The demo runs a four-minute race that
+  never needs a stop, so there is no window in it at all; the target stages a
+  one-stop race the same way `fuel-multistop` does, a dozen fixed-burn laps down
+  from a brim against a 29-lap flag. The open and multi-stop cases come free on
+  the `fuel-save` and `fuel-multistop` renders.
 
   `track-map-learning` is the track map's first lap, before there is a circuit to
   draw. Nothing is staged: it runs the demo for a few seconds and renders whatever

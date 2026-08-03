@@ -303,6 +303,46 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Pit window: the half of the stop question the panel above never
+                 answered. Everything up to here says how much to add; this says
+                 when, in the lap numbers already on the driver's own dash.
+
+                 Opens at the first lap a single fill still reaches the finish from
+                 (stop before it and a tankful is thrown away), closes at the last
+                 lap the tank can complete. The countdown names the edge it is
+                 counting to, because "3" is the same number and opposite advice on
+                 either side of the window.
+
+                 No colour. Both edges are arithmetic over measured numbers rather
+                 than a warning, and amber is already carrying more meanings than it
+                 can hold. Absent while the tank reaches the finish, and whenever the
+                 sim hasn't reported a capacity - same silence as the tank gauge. -->
+            <StackPanel Visibility="{Binding HasPitWindow, Converter={StaticResource BoolToVis}}">
+                <Border Height="1" Background="{StaticResource Separator}" Margin="0,6,0,6" />
+
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="PIT WINDOW"
+                               VerticalAlignment="Bottom"
+                               Margin="0,0,6,1"
+                               Style="{StaticResource Caption}" />
+
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding PitWindowCountdownText}"
+                               VerticalAlignment="Bottom"
+                               Margin="6,0,0,1"
+                               Style="{StaticResource Caption}"
+                               Foreground="{StaticResource TextSecondary}" />
+
+                    <TextBlock Text="{Binding PitWindowLapsText}"
+                               HorizontalAlignment="Left"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextPrimary}" />
+                </DockPanel>
+            </StackPanel>
+
             <!-- Push-or-save: what the "SAVE TO" figure above actually costs.
                  The target on its own tells a driver what to burn but not whether
                  driving to it beats simply stopping - so both ways out are priced

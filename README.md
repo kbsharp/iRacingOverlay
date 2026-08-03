@@ -38,8 +38,10 @@ reaches you next lap, sector 3"*.
 **Fuel** — a strategy calculator, not a burn readout. Level, laps in tank and a
 tank gauge; average and last-lap burn; fuel to finish, the margin you'll finish
 with, litres to add at the next stop (capped at a tankful, with `+1 stop` when
-more follow) and a save-per-lap target. In a race it also projects **where a
-stop would put you back on track** — *"if you pit now: P12 ▼6, 19.4s behind
+more follow) and a save-per-lap target. It names the **laps the stop can be
+taken on** — *"pit window L16 – L24, opens in 3"* — the earliest lap one fill
+still reaches the finish from, and the last lap the tank can complete. In a race
+it also projects **where a stop would put you back on track** — *"if you pit now: P12 ▼6, 19.4s behind
 #63, 33.9s clear of #33"* — using a pit-lane cost it learns by watching the
 whole field stop, and it shows that cost so you can see what the answer
 assumed. When the tank won't reach the finish it prices the alternative —

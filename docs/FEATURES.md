@@ -606,6 +606,8 @@ unchanged, only the space around them.
 - **Save to**: the burn rate per lap that would still make it to the finish
   on current fuel without stopping — a save target when the driver is short.
   What driving to it *costs* is priced by the push-or-save strip below.
+- **Pit window**: the laps the next stop can be taken on — see
+  [Pit window](#pit-window--corestrategypitwindowcalculator) below.
 
 **`FuelCalculator`** (per-lap burn): detects lap changes from raw
 `(lap, fuelLevel)` frames.
@@ -733,6 +735,59 @@ running.
   demo scenario) so the flash is visible from app startup; use the dev
   panel's "Cycle session" button to see Practice → Qualify → Race
   transitions and re-trigger it on demand.
+
+### Pit window — `Core.Strategy.PitWindowCalculator`
+
+A strip on the fuel widget naming **when** the next stop can be taken, in the
+lap numbers already on the driver's own dash. The rest of the widget says how
+much to add; this is the other half of the question.
+
+```
+PIT WINDOW   L16 – L24                     opens in 3
+```
+
+Two edges, both arithmetic over figures the widget already measures:
+
+- **Opens** at the earliest lap from which one fill still reaches the finish.
+  Stopping before it means the fill needed is bigger than the tank holds, so a
+  tankful has been thrown away. Derived by rearranging the same inequality the
+  **Add** figure solves — `lapsLeftAfterTheStop × burn + buffer ≤ capacity` —
+  and it carries the *same* half-lap safety buffer, so the two can never
+  contradict each other on screen.
+- **Closes** at the last lap the fuel in the tank can complete.
+
+**The closing edge uses the lap fraction** (`LapDistPct`), not just
+`fuel ÷ burn`. Laps-in-the-tank is measured from wherever the car is on the lap,
+so a naive floor drops the closing lap by one part way through *every* lap as
+the fuel for the metres already driven disappears. Subtracting the rest of the
+lap in progress makes both terms shrink together, and the edge only moves when
+the burn average does — the same anti-flicker discipline as the standings'
+time-derived laps-down.
+
+**The countdown names the edge it counts to** — "opens in 3" before, "closes in
+3" inside, "closes this lap" on the last one. The same number is opposite advice
+on either side of the window, so the verb carries the meaning, not the figure.
+
+**No colour.** Both edges are arithmetic, not a warning, and amber on this
+widget is already carrying "in the pits", "places lost at a stop" and the setup
+flash.
+
+**When it's absent:**
+- While the tank reaches the finish — there's no stop to place, the same
+  suppression the push-or-save strip uses.
+- Without a tank capacity, exactly as the tank gauge degrades: the opening edge
+  would otherwise be a guess at how big a fill can be.
+- Without a burn average, a race length, or a lap number (before the green).
+- When a fill can't cover a lap — a guard against a capacity arriving in the
+  wrong unit.
+
+**Multi-stop races** get the *next* window. When a single fill was never going
+to reach the flag, there is no earliest useful lap — stopping now wastes nothing
+you were going to use — so the window opens immediately and is bounded only by
+the tank, with the **Add** figure's `+n stops` note carrying the rest.
+
+`render.ps1 fuel-window` stages a one-stop race whose window hasn't opened yet;
+`fuel-save` and `fuel-multistop` show the open and the multi-stop cases.
 
 ### Pit-exit projection — `Core.Strategy` (`PitLossTracker` + `PitExitProjector`)
 

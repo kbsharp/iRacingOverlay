@@ -52,6 +52,10 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private GridLength _gaugeTickWeight = new(0, GridUnitType.Star);
     private GridLength _gaugeTickRestWeight = new(1, GridUnitType.Star);
 
+    private bool _hasPitWindow;
+    private string _pitWindowLapsText = TelemetryFormat.Placeholder;
+    private string _pitWindowCountdownText = string.Empty;
+
     private bool _hasFuelSave;
     private string _fuelSaveCostText = TelemetryFormat.Placeholder;
     private string _fuelSaveAlternativeText = string.Empty;
@@ -274,6 +278,33 @@ public sealed class FuelViewModel : OverlayViewModelBase
     }
 
     /// <summary>
+    /// Whether the pit window is shown at all. False while the tank reaches the
+    /// finish - there is no stop to place then - and false until the sim has
+    /// reported a tank capacity, without which the window's opening edge would be
+    /// a guess.
+    /// </summary>
+    public bool HasPitWindow
+    {
+        get => _hasPitWindow;
+        private set => SetProperty(ref _hasPitWindow, value);
+    }
+
+    /// <summary>The laps the next stop can be taken on, e.g. "L18 – L24".</summary>
+    public string PitWindowLapsText
+    {
+        get => _pitWindowLapsText;
+        private set => SetProperty(ref _pitWindowLapsText, value);
+    }
+
+    /// <summary>Which side of the window the driver is on, e.g. "opens in 3" or
+    /// "closes in 2".</summary>
+    public string PitWindowCountdownText
+    {
+        get => _pitWindowCountdownText;
+        private set => SetProperty(ref _pitWindowCountdownText, value);
+    }
+
+    /// <summary>
     /// Whether the push-or-save tradeoff is shown at all. False while the fuel in
     /// the tank reaches the finish - there is no decision then - and false until
     /// the driver's own laps have said what saving costs them.
@@ -442,8 +473,46 @@ public sealed class FuelViewModel : OverlayViewModelBase
         MarginLabel = strategy.WillFinish ? "LAPS SPARE" : "LAPS SHORT";
 
         RenderGauge(fuel, strategy.FuelToFinishLiters);
+        RenderPitWindow(snapshot, strategy, estimate);
         RenderFuelSave(strategy, estimate);
         RenderPitExit(snapshot);
+    }
+
+    /// <summary>
+    /// Places the next stop in laps. Pure, like the rest of Render - the only
+    /// stateful input is the burn average, which arrives already computed.
+    /// </summary>
+    private void RenderPitWindow(
+        TelemetrySnapshot snapshot, in FuelStrategy strategy, in FuelEstimate estimate)
+    {
+        var window = PitWindowCalculator.Compute(
+            strategy,
+            snapshot.Lap,
+            PlayerLapFraction(snapshot),
+            snapshot.FuelLevelLiters,
+            estimate.AverageLitersPerLap,
+            _metadata?.TankCapacityLiters ?? 0,
+            _safetyMarginLaps);
+
+        HasPitWindow = window.HasWindow;
+        PitWindowLapsText = PitWindowFormat.Laps(window);
+        PitWindowCountdownText = PitWindowFormat.Countdown(window);
+    }
+
+    /// <summary>How far round the current lap the player is, which keeps the
+    /// window's closing lap still instead of creeping back as the tank drains.
+    /// Only the per-car arrays carry it.</summary>
+    private static double PlayerLapFraction(TelemetrySnapshot snapshot)
+    {
+        foreach (var car in snapshot.Cars)
+        {
+            if (car.CarIdx == snapshot.PlayerCarIdx)
+            {
+                return car.LapDistPct;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>
