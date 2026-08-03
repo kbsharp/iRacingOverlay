@@ -47,8 +47,9 @@ internal static class Program
     /// </summary>
     private static readonly string[] AllTargets =
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
-         "fuel-multistop", "fuel-window", "fuel-stint-plan", "radar", "radar-danger",
-         "radar-unresolved", "delta", "track-map", "track-map-learning", "welcome", "settings"];
+         "fuel-multistop", "fuel-window", "fuel-stint-plan", "fuel-stint", "radar",
+         "radar-danger", "radar-unresolved", "delta", "track-map", "track-map-learning",
+         "welcome", "settings"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -361,6 +362,11 @@ internal static class Program
         if (targets.Contains("fuel-stint-plan"))
         {
             results.Add(("fuel-stint-plan", RenderFuelStintPlan()));
+        }
+
+        if (targets.Contains("fuel-stint"))
+        {
+            results.Add(("fuel-stint", RenderFuelStint()));
         }
 
         if (targets.Contains("relative-traffic"))
@@ -817,6 +823,66 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "Warning: fuel-stint-plan expected a multi-stop plan, got none.");
+        }
+
+        return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// Renders the fuel widget with the stint outlook showing.
+    ///
+    /// The demo can't produce this one, and that is the tracker working: every demo
+    /// lap takes exactly the same time, so a slope through them is correctly nothing
+    /// at all. Staged instead - twelve laps each 0.18s off the one before, which is
+    /// a stint going away at a rate a real set of tyres would, plus the same three
+    /// pit-road crossings the other scenes use to teach the lane's cost. Everything
+    /// downstream is the real tracker, planner, formatter and bindings.
+    /// </summary>
+    private static Window RenderFuelStint()
+    {
+        var vm = new FuelViewModel(new FuelCalculator(), new LapTimeTracker(), "Demo");
+        vm.ApplySettings(new OverlaySettings());
+
+        if (CaptureDemoFrame(vm) is not { } frame)
+        {
+            Console.Error.WriteLine("Warning: fuel-stint never received a demo frame.");
+            return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+        }
+
+        const int lapsRemaining = 29;
+        const double burn = 2.5;
+        const double degradationPerLap = 0.18;
+
+        var fuel = 60.0;
+        var time = 0.0;
+        var lap = 1;
+
+        var atStart = Racing(frame, lap, fuel, time, lapsRemaining);
+        foreach (var carIdx in PitStopCarIndexes(atStart))
+        {
+            var before = FindF2(atStart, carIdx);
+
+            vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: false, f2: before));
+            vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: true, f2: before));
+            vm.ApplyTelemetry(WithCar(atStart, carIdx, inLane: false, f2: before + 29));
+        }
+
+        for (var i = 0; i < 12; i++)
+        {
+            vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+
+            lap++;
+            time += 90 + i * degradationPerLap;
+            fuel -= burn;
+        }
+
+        vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+
+        if (!vm.HasStintOutlook)
+        {
+            Console.Error.WriteLine(
+                "Warning: fuel-stint expected a stint trend, got none - "
+                + "the staged stint taught the tracker nothing.");
         }
 
         return new IRacingOverlay.App.FuelWindow { DataContext = vm };
