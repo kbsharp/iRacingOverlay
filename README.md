@@ -5,8 +5,9 @@
 A lightweight, always-on-top telemetry overlay that has already made the
 decisions for you. No column pickers, no layout editor, no setup evening — six
 widgets that are right by default, plus a strategy layer that answers the
-questions the sim won't: *what does a stop cost me, where do I come out, is
-saving cheaper than stopping, and when does that GTP reach me?*
+questions the sim won't: *where do my stops fall, is this stint still worth
+staying out on, what does a stop cost me — and what would it cost the car I'm
+covering?*
 
 Everything on screen is either published by the sim, measured live from the
 field, or arithmetic over those — and where the inputs aren't there, a readout
@@ -33,22 +34,32 @@ lit in warm amber. A session strip on top shows time or laps remaining, the lap
 counter, a flag chip when one is flying, brake bias, track and air temps, a
 wetness badge, and your incidents against the session's limit. In multiclass
 racing a **traffic forecast** names where faster traffic reaches you — *"GTP #7
-reaches you next lap, sector 3"*.
+reaches you next lap, sector 3"*. In the closing laps it also projects **where
+you finish** — *"at the flag P4, ▼1 from here, over 6 laps at current pace"* —
+by running every in-class rival's measured closing rate out to the flag.
 
 **Fuel** — a strategy calculator, not a burn readout. Level, laps in tank and a
 tank gauge; average and last-lap burn; fuel to finish, the margin you'll finish
 with, litres to add at the next stop (capped at a tankful, with `+1 stop` when
 more follow) and a save-per-lap target. It names the **laps the stop can be
 taken on** — *"pit window L16 – L24, opens in 3"* — the earliest lap one fill
-still reaches the finish from, and the last lap the tank can complete. In a race
-it also projects **where a stop would put you back on track** — *"if you pit now: P12 ▼6, 19.4s behind
-#63, 33.9s clear of #33"* — using a pit-lane cost it learns by watching the
-whole field stop, and it shows that cost so you can see what the answer
-assumed. When the tank won't reach the finish it prices the alternative —
-*"saving costs 7.1s, vs 29s to pit; 0.5s/lap slower for 14 laps"* — learning
-what saving costs *you* from your own laps. Along the bottom, the **loaded
-setup file**, with the panel pulsing for the first minute of Qualifying or Race
-to catch the classic "raced on the qualifying setup" mistake.
+still reaches the finish from, and the last lap the tank can complete. For an
+endurance stint it lays out **where the rest of the stops fall** — *"stops:
+L24 · 65L, L49 · 65L, L74 · 16L"* — and says **which way this stint is going**
+— *"+0.18s/lap, worth ~18 laps"* — off your own lap times, with the sample it
+used printed underneath.
+
+In a race it projects **where a stop would put you back on track** — *"if you
+pit now: P12 ▼6, 19.4s behind #63, 33.9s clear of #33"* — using a pit-lane cost
+it learns by watching the whole field stop, and it shows that cost so you can
+see what the answer assumed. Then the same arithmetic pointed at the people
+you're racing: **what a stop would cost them** — *"if #56 pits now, 29s behind
+you"* — which is what decides whether the car you're covering can undercut you
+at all. When the tank won't reach the finish it prices every way out —
+*"saving costs 7.1s, vs 29s to pit; 0.5s/lap slower for 14 laps · splash ~24s"*
+— learning what saving costs *you* from your own laps. Along the bottom, the
+**loaded setup file**, with the panel pulsing for the first minute of Qualifying
+or Race to catch the classic "raced on the qualifying setup" mistake.
 
 **Radar** — an LMU-style top-down proximity radar. Nearby cars at their real
 positions relative to you, *angled to match the track* through corners. It
