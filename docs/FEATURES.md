@@ -1031,6 +1031,45 @@ time-based reasoning that keeps the standings' laps-down from flickering.
   `render.ps1 fuel-pit-exit` stages three real pit-road crossings on a warmed-up
   demo frame and runs them through the real tracker, projector and bindings.
 
+### Rivals' stops — `Core.Strategy.RivalStopProjector`
+
+The same arithmetic pointed the other way. The strip above says what stopping
+costs *you*; this says what it would cost the people you're racing — which is
+what decides whether the car you're covering can undercut you at all.
+
+```
+IF #56 PITS NOW  29s behind you
+#5 rejoins 35s behind · costs them 29s
+```
+
+**It needs no rival fuel data**, which matters because the sim publishes none.
+Nothing here guesses when they'll stop or how much they'll take: a rival's gap
+is the difference in `F2Time`, and their stop adds the same field-learned lane
+cost to theirs, so the answer is `gap + pitLoss` — true whenever they choose to
+go.
+
+**The nearest rival ahead leads**, because covering an undercut is what this is
+for; the nearest behind takes the working line. With nobody ahead in class the
+question turns round — *can they jump you by stopping first* — and the car
+behind becomes the headline. A list of twelve would be a spreadsheet, not a
+call.
+
+**"Ahead of you" is the interesting answer.** A rival far enough up the road
+that even a stop leaves them there is the version that says *stop covering
+them*, so the side is spelled out rather than left on a minus sign.
+
+**When it's absent:** outside a race, before three stops have taught the lane's
+cost, with nobody in the player's class carrying a classified gap, or for a car
+without a roster number — the whole strip names the car, so one that can't be
+named is skipped rather than allowed to shadow one that can. A rival **already
+in the lane** is skipped too: they're taking it, and their gap is already moving
+at pit-lane speed, so adding a whole lane cost on top would count it twice.
+
+The lane cost sits on the working line rather than beside the headline: the
+caption already carries a car number, and the two together left the answer
+nowhere to be drawn. `render.ps1 fuel-pit-exit` shows it under the player's own
+projection, off the same three staged stops.
+
 ### Push-or-save tradeoff — `Core.Strategy` (`SaveCostTracker` + `FuelSavePlanner`)
 
 A strip on the fuel widget that prices the two ways out of being short on fuel,
@@ -2425,6 +2464,8 @@ on the content root (see the tray icon section).
 | `Formatting/StintOutlookFormatTests.cs` | Signed trend with its unit, `worth ~n laps` and its absence, the working line with and without the pit loss it spent, placeholders for no outlook |
 | `Strategy/FinishProjectorTests.cs` | Running rivals' measured rates out to the flag: a car arriving and one that can't, a pass landing before the flag, every rival aggregated rather than the nearest, other classes and non-roster cars excluded, non-race and beyond-ten-laps suppression, too few frames to rate anyone, a pit-stop-sized jump restarting the history, session reset |
 | `Formatting/FinishFormatTests.cs` | Position and signed place-change as a sentence, `holding Pn` instead of a zero arrow, the stated basis with singular last lap, placeholders for no projection |
+| `Strategy/RivalStopProjectorTests.cs` | Pricing a rival's stop: dropping behind vs staying ahead of the player, the car ahead leading with the one behind second, nearest on each side rather than the whole class, the class leader's question turned round, other classes / unclassified gaps / pace cars / a rival already in the lane excluded, non-race and no-learned-loss suppression |
+| `Formatting/RivalStopFormatTests.cs` | The question with the car in it, which side of the player they land, the working line carrying the second rival and the lane cost, tenth-under-ten precision, placeholders for no projection |
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
 | `Theme/MeaningPaletteTests.cs` | Both variants define every signal; default matches the App.xaml hexes; colour-blind gain/loss and lap tints stay distinct under deutan+protan and beat the pair they replace; already-safe signals left unchanged; glow keeps three stops with a transparent edge |

@@ -527,6 +527,48 @@
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
+            <!-- The same arithmetic pointed the other way: what a stop would cost
+                 the people you're racing. That is the half of the decision the
+                 strip above can't answer - whether the car you're covering can
+                 undercut you at all.
+
+                 It needs no rival fuel data, which the sim doesn't publish: it is
+                 their current gap plus the same field-learned lane cost, so it is
+                 true whenever they choose to go rather than a guess at when.
+
+                 The car is named in the caption because the caption *is* the
+                 question, and the nearest rival ahead in class leads - covering an
+                 undercut is what this is for. One more on the working line; a list
+                 of twelve is a spreadsheet, not a call. -->
+            <StackPanel Visibility="{Binding HasRivalStop, Converter={StaticResource BoolToVis}}">
+                <Border Height="1" Background="{StaticResource Separator}" Margin="0,6,0,6" />
+
+                <DockPanel Margin="0,0,0,3">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="{Binding RivalStopQuestionText}"
+                               VerticalAlignment="Bottom"
+                               Margin="0,0,6,1"
+                               Style="{StaticResource Caption}" />
+
+                    <TextBlock Text="{Binding RivalStopOutcomeText}"
+                               HorizontalAlignment="Left"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextPrimary}"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <!-- The lane cost lives down here rather than beside the headline:
+                     the caption already carries a car number, and the two together
+                     left the answer nowhere to be drawn. -->
+                <TextBlock Text="{Binding RivalStopWorkingText}"
+                           FontFamily="{StaticResource FontSmall}"
+                           FontSize="11"
+                           Foreground="{StaticResource TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
             <!-- Setup strip: what was a whole widget, reduced to the one line it
                  was ever worth - session chip, setup name, modified flag. -->
             <StackPanel Visibility="{Binding ShowSetupReminder, Converter={StaticResource BoolToVis}}">
