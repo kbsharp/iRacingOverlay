@@ -56,6 +56,10 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private string _pitWindowLapsText = TelemetryFormat.Placeholder;
     private string _pitWindowCountdownText = string.Empty;
 
+    private bool _hasStintPlan;
+    private string _stintPlanText = TelemetryFormat.Placeholder;
+    private string _stintPlanMoreText = string.Empty;
+
     private bool _hasFuelSave;
     private string _fuelSaveCostText = TelemetryFormat.Placeholder;
     private string _fuelSaveAlternativeText = string.Empty;
@@ -305,6 +309,32 @@ public sealed class FuelViewModel : OverlayViewModelBase
     }
 
     /// <summary>
+    /// Whether the stint plan is shown at all. False unless two or more stops are
+    /// left - a one-stop plan would only repeat the pit window's closing lap and
+    /// the "add" figure sitting right above it.
+    /// </summary>
+    public bool HasStintPlan
+    {
+        get => _hasStintPlan;
+        private set => SetProperty(ref _hasStintPlan, value);
+    }
+
+    /// <summary>The stops themselves, e.g. "L18 · 62L   L37 · 62L   L54 · 41L".</summary>
+    public string StintPlanText
+    {
+        get => _stintPlanText;
+        private set => SetProperty(ref _stintPlanText, value);
+    }
+
+    /// <summary>The stops the strip had no room for, e.g. "+4 more"; empty when
+    /// they all fit.</summary>
+    public string StintPlanMoreText
+    {
+        get => _stintPlanMoreText;
+        private set => SetProperty(ref _stintPlanMoreText, value);
+    }
+
+    /// <summary>
     /// Whether the push-or-save tradeoff is shown at all. False while the fuel in
     /// the tank reaches the finish - there is no decision then - and false until
     /// the driver's own laps have said what saving costs them.
@@ -479,8 +509,9 @@ public sealed class FuelViewModel : OverlayViewModelBase
     }
 
     /// <summary>
-    /// Places the next stop in laps. Pure, like the rest of Render - the only
-    /// stateful input is the burn average, which arrives already computed.
+    /// Places the next stop in laps, and the ones after it. Pure, like the rest of
+    /// Render - the only stateful input is the burn average, which arrives already
+    /// computed.
     /// </summary>
     private void RenderPitWindow(
         TelemetrySnapshot snapshot, in FuelStrategy strategy, in FuelEstimate estimate)
@@ -497,6 +528,21 @@ public sealed class FuelViewModel : OverlayViewModelBase
         HasPitWindow = window.HasWindow;
         PitWindowLapsText = PitWindowFormat.Laps(window);
         PitWindowCountdownText = PitWindowFormat.Countdown(window);
+
+        // Built on the same window, so the first stop it names is the lap the
+        // countdown above is already counting to.
+        var plan = StintPlanner.Compute(
+            strategy,
+            snapshot.Lap,
+            PlayerLapFraction(snapshot),
+            snapshot.FuelLevelLiters,
+            estimate.AverageLitersPerLap,
+            _metadata?.TankCapacityLiters ?? 0,
+            _safetyMarginLaps);
+
+        HasStintPlan = plan.HasPlan;
+        StintPlanText = StintPlanFormat.Stops(plan, _fuelUnit);
+        StintPlanMoreText = StintPlanFormat.More(plan);
     }
 
     /// <summary>How far round the current lap the player is, which keeps the

@@ -789,6 +789,46 @@ the tank, with the **Add** figure's `+n stops` note carrying the rest.
 `render.ps1 fuel-window` stages a one-stop race whose window hasn't opened yet;
 `fuel-save` and `fuel-multistop` show the open and the multi-stop cases.
 
+### Stint plan — `Core.Strategy.StintPlanner`
+
+A line under the pit window naming **where the rest of the stops fall**, in lap
+numbers and litres. The `+n stops` note beside **Add** could always count them;
+this places them.
+
+```
+PIT WINDOW   L13 – L24                    closes in 11
+STOPS   L24 · 65L   L49 · 65L   L74 · 16L
+```
+
+**The rule is the engineer's one**: run every stint as long as the fuel allows,
+and take only what's needed at the last stop. Stopping earlier than you must
+either adds a stop or throws away fuel you already paid to carry, so the latest
+legal lap is the plan and every earlier lap is a choice the driver makes against
+it.
+
+**Built on the pit window, not beside it.** The first stop lands on the window's
+own closing lap — the last lap the fuel in the tank completes — so the two lines,
+drawn six pixels apart, can never name different laps for the same stop. Every
+stint after it is a tankful at the measured burn, less the same half-lap buffer
+the **Add** figure reserves. It refuses in exactly the cases the window refuses
+(no burn, no capacity, no race length, no lap number, a tank too small for a
+lap), because it *is* the window plus arithmetic.
+
+**Whole litres.** A fill two stops out is a plan, not a reading; printing
+`65.00` would dress it up as a measurement. `UnitFormat.FuelWhole` converts to
+gallons at format time like every other fuel figure.
+
+**Only from two stops upward.** A one-stop plan would repeat the closing lap on
+the line above it and the **Add** figure on the line above that. The strip earns
+its space when there is a *sequence* to see.
+
+**Only the next few.** Three stops when that's all there is, otherwise two and a
+`+n more` count — a twelve-hour race has thirty stops in it and a strip listing
+them is a spreadsheet. Nothing is hidden without saying so.
+
+`render.ps1 fuel-stint-plan` stages a three-stop endurance race, which is also
+the widest line the strip can draw; `fuel-multistop` shows the two-stop case.
+
 ### Pit-exit projection — `Core.Strategy` (`PitLossTracker` + `PitExitProjector`)
 
 A strip at the bottom of the fuel widget answering the question the rest of that
@@ -2252,7 +2292,7 @@ on the content root (see the tray icon section).
 | `Telemetry/TelemetryRefreshTests.cs` | Default is an offered rate; offered rates are exact 60Hz divisors; frames-per-update per rate and round-trip; off-list snapped to nearest (ties toward smoother); out-of-range/zero/negative clamped, never a divide-by-zero |
 | `Settings/WidgetTuningTests.cs` | Defaults match the previously hardcoded constants, in-band values untouched, out-of-band clamped, non-finite → default not band edge |
 | `Settings/UnitPreferencesTests.cs` | Metric defaults, valid choices preserved, undefined enum value → metric |
-| `Formatting/UnitFormatTests.cs` | Fuel L/gal, temperature °C/°F, speed kph/mph conversion; placeholders; equal precision across units; agreement with `TelemetryFormat.ToKph` |
+| `Formatting/UnitFormatTests.cs` | Fuel L/gal, whole-unit fuel for planned fills, temperature °C/°F, speed kph/mph conversion; placeholders; equal precision across units; agreement with `TelemetryFormat.ToKph` |
 | `Settings/LayoutGuardTests.cs` | Scale sanitizing (band + non-finite), on-screen validation across a multi-monitor virtual desktop |
 | `Strategy/PitLossTrackerTests.cs` | Learning the lane cost: both-edges-required measurement, entry taken from the last on-track frame, already-in-lane and disconnect cases ignored, median over samples, implausible stops rejected, rolling window, session reset |
 | `Strategy/PitExitProjectorTests.cs` | Rejoin projection: no-loss/non-race suppression, position and places lost, empty road behind, car ahead/behind naming and gaps, class vs overall counting, lapped cars sorting by time, unclassified gaps and pace cars ignored |
@@ -2263,6 +2303,9 @@ on the content root (see the tray icon section).
 | `Strategy/SaveCostTrackerTests.cs` | Learning seconds-per-litre from the player's laps: sample minimum, exchange rate recovered from spread, flat-burn and inverted fits rejected, slow outlier lap discarded, refuel/pit-touched/pit-started/skipped laps not recorded, rolling window, reset |
 | `Strategy/FuelSavePlannerTests.cs` | Pricing save vs stop: both sides in seconds, suppressed when the tank already reaches the finish or the cost isn't learned, priced without a pit loss, extrapolation limit at one observed range (inclusive), target above current burn, whole-lap rounding, zero pit loss treated as unknown |
 | `Formatting/FuelSaveFormatTests.cs` | Total cost precision (tenth under 10s, whole above), "vs 29s to pit" alternative and its absence, working line with unit + lap count, singular last lap, placeholders for no plan |
+| `Strategy/PitWindowCalculatorTests.cs` | Naming both edges and counting down to each, the closing edge holding still across a lap, no window when the tank reaches the finish, multi-stop opening immediately, an already-passed opening clamped to the current lap, missing capacity/burn/race-length/lap number, a tank too small for a lap, the safety margin moving the opening, and the opening lap being the first whose fill fits the tank |
+| `Strategy/StintPlannerTests.cs` | Laying out the stops: fills to capacity until a final stop that takes only what's needed, the first stop matching the pit window's closing lap, the count agreeing with the `+n stops` note, every stint fitting in the tank, a single stop not being a plan, suppression when the tank reaches the finish or an input is missing, an absurd race length staying bounded, and the plan holding still across a lap |
+| `Formatting/StintPlanFormatTests.cs` | Three stops drawn in full, more than three drawing two plus `+n more`, gallons converted whole, placeholders for no plan and for a single stop |
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
 | `Theme/MeaningPaletteTests.cs` | Both variants define every signal; default matches the App.xaml hexes; colour-blind gain/loss and lap tints stay distinct under deutan+protan and beat the pair they replace; already-safe signals left unchanged; glow keeps three stops with a transparent edge |

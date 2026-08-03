@@ -32,6 +32,16 @@ public class UnitFormatTests
     }
 
     [Fact]
+    public void FuelWhole_RoundsInBothUnits()
+    {
+        // For planned fills rather than readings: 62.4 L is "62", and the same
+        // volume is 16.5 gal, which rounds up.
+        Assert.Equal("62", UnitFormat.FuelWhole(62.4, FuelUnit.Liters));
+        Assert.Equal("16", UnitFormat.FuelWhole(62.4, FuelUnit.Gallons));
+        Assert.Equal("17", UnitFormat.FuelWhole(64.0, FuelUnit.Gallons));
+    }
+
+    [Fact]
     public void FuelLabel_MatchesTheUnit()
     {
         Assert.Equal("L", UnitFormat.FuelLabel(FuelUnit.Liters));
