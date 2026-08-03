@@ -47,8 +47,8 @@ internal static class Program
     /// </summary>
     private static readonly string[] AllTargets =
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
-         "fuel-multistop", "radar", "radar-danger", "radar-unresolved", "delta", "track-map",
-         "track-map-learning", "welcome", "settings"];
+         "fuel-multistop", "fuel-window", "radar", "radar-danger", "radar-unresolved", "delta",
+         "track-map", "track-map-learning", "welcome", "settings"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -351,6 +351,11 @@ internal static class Program
         if (targets.Contains("fuel-multistop"))
         {
             results.Add(("fuel-multistop", RenderFuelMultiStop()));
+        }
+
+        if (targets.Contains("fuel-window"))
+        {
+            results.Add(("fuel-window", RenderFuelWindow()));
         }
 
         if (targets.Contains("relative-traffic"))
@@ -714,6 +719,53 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "Warning: fuel-multistop expected a capped add with a stop still to come, got none.");
+        }
+
+        return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// Renders the fuel widget with the pit window still ahead - the state the
+    /// window exists for, where it says "not yet" rather than "any time now".
+    ///
+    /// The demo runs a comfortable four-minute race that never needs a stop, so
+    /// there is no window in it at all. Staged instead: a warmed-up demo frame
+    /// supplies the session and the 65 L tank, then a dozen clean laps down from a
+    /// brim at a fixed 2.5 L teach the calculator a burn and leave 30 L on lap 13.
+    /// Against 29 laps to the flag that is a one-stop race whose window has not
+    /// opened yet. Everything downstream is the real calculator, formatter and
+    /// bindings.
+    /// </summary>
+    private static Window RenderFuelWindow()
+    {
+        var vm = new FuelViewModel(new FuelCalculator(), new LapTimeTracker(), "Demo");
+        vm.ApplySettings(new OverlaySettings());
+
+        if (CaptureDemoFrame(vm) is not { } frame)
+        {
+            Console.Error.WriteLine("Warning: fuel-window never received a demo frame.");
+            return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+        }
+
+        const int lapsRemaining = 29;
+        const double burn = 2.5;
+
+        var fuel = 60.0;
+        var time = 0.0;
+        var lap = 1;
+        for (; lap <= 12; lap++)
+        {
+            vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+            time += 90;
+            fuel -= burn;
+        }
+
+        vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+
+        if (!vm.HasPitWindow)
+        {
+            Console.Error.WriteLine(
+                "Warning: fuel-window expected a window still to open, got none.");
         }
 
         return new IRacingOverlay.App.FuelWindow { DataContext = vm };

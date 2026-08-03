@@ -290,14 +290,17 @@ compromising in XAML.
 
 ### 1. Give the strategy strips their own voice — *the biggest one*
 
-**Problem.** The pit-exit projection and the push-or-save tradeoff are the most
-valuable things in the product and the only ones no competitor draws. On the
-panel they are typographically identical to `USED / LAP`.
+**Problem.** The pit window, the pit-exit projection and the push-or-save
+tradeoff are the most valuable things in the product and the only ones no
+competitor draws. On the panel they are typographically identical to
+`USED / LAP`.
 
-**Evidence.** `out/fuel-save.png`: five hairline-separated blocks running down
-one panel — tank, burn figures, to-finish, saving costs, if-you-pit-now, setup
-— all in the same caption-over-figure register, all the same weight. A driver
-scanning it cannot tell a *reading* from a *call*.
+**Evidence.** `out/fuel-save.png`: six hairline-separated blocks running down
+one panel — tank, burn figures, to-finish, pit window, saving costs,
+if-you-pit-now, setup — all in the same caption-over-figure register, all the
+same weight. A driver scanning it cannot tell a *reading* from a *call*. The
+pit window made this worse rather than better: it's the most actionable line on
+the widget and it renders exactly like the burn average four rows above it.
 
 **Move.** Split the fuel widget into two zones in the same material: readings
 above, engineer's calls below, separated by something stronger than the current
