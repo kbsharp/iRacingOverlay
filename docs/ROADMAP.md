@@ -113,18 +113,19 @@ nag-free UI as glue, exactly like settings.
 one line in the tray menu, and nothing at all over the sim. A racing overlay
 that pops a dialog at 200kph has failed at being a racing overlay.
 
-### 1.4 Global hotkeys — **M**
+### 1.4 Wheel-button hotkeys — **M, research first**
 
-Bind a key or a wheel button to show/hide all overlays, or one of them. Every
-competitor has this and it is the one interaction that genuinely happens *while
-driving* — the standings are wanted on a straight and in the way through a
-chicane.
+Keyboard hotkeys shipped
+([FEATURES.md](FEATURES.md#global-hotkeys--serviceshotkeyservice--controlshotkeyrecorder--corehotkeys)),
+and the honest limit stated there is the remaining half: a wheel button arrives
+as joystick input and never reaches `RegisterHotKey`, so a driver whose hands
+don't leave the wheel still can't hide the overlay.
 
-`RegisterHotKey` on a message-only window; the binding lives in
-`OverlaySettings`; conflicts are reported rather than swallowed. Wheel buttons
-arrive as joystick input rather than keystrokes, so either read them via the
-sim's own `dc`/button telemetry where possible, or scope v1 to keyboard and say
-so.
+The sim publishes its own button state, so the raw material is probably there —
+but *which* signal, at what latency, and whether a button iRacing has already
+bound to something can be read at all, are open questions. Answer them against a
+real wheel before designing a binding UI for it. Note the recorder can't record a
+wheel button either: it captures keystrokes, so this needs its own capture path.
 
 ### 1.5 Per-session-type profiles — **M**
 
@@ -439,6 +440,9 @@ feature at all — so the research comes before the build.
   in a single-make field every badge is identical — a column of the same mark,
   costing width on the densest row in the app. Answer both with real multiclass
   sessions.
+- **Wheel-button hotkeys (1.4).** Can the sim's own button telemetry stand in for
+  `RegisterHotKey` — which signal, at what latency, and is a button iRacing has
+  already bound readable at all? Answer against a real wheel.
 - **Rejoin indicator and slow-car-ahead (3.1, 3.2).** What signal quality does
   the telemetry support for "safe gap", and does a visual warning beat the audio
   calls most drivers already run? Study irDashies' versions in real traffic

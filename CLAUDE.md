@@ -21,7 +21,9 @@ The theme is near-opaque with a top-lit panel material, soft 6px corners and a
 warm glow on your own row; a tray-menu UI-scale control sizes every widget
 together, and each widget has a corner resize grip. An opt-in colour-blind
 palette re-points the meaning-hues under a tested CVD invariant. A system tray
-icon controls the app; demo mode also shows a dev control panel.
+icon controls the app; demo mode also shows a dev control panel. **Global
+hotkeys** (opt-in, keyboard, `RegisterHotKey`) show and hide the overlay from
+the car — momentary, never persisted.
 
 ## The docs, and which one to touch
 

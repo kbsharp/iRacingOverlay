@@ -1543,10 +1543,12 @@ the native buttons nothing else does that.
 Note this is the caption only: the *cards* now use the shared panel material, but
 the window itself still isn't transparent, so the text keeps ClearType.
 
-**The layout is two columns** (`880x820`) sized so the whole settings set fits
-without scrolling at the default size. The `ScrollViewer` is still there for a
-resized-down window, and `VerticalScrollBarVisibility="Auto"` means its bar is
-absent entirely when nothing overflows rather than sitting there greyed out.
+**The layout is two columns** (`880x820`), which keeps each column's cards to
+roughly the same height rather than one long list. It no longer *all* fits at the
+default size — the hotkeys card pushed both columns past the fold — so the
+`ScrollViewer` is doing real work now;
+`VerticalScrollBarVisibility="Auto"` means its bar is absent entirely when
+nothing overflows rather than sitting there greyed out.
 
 **There is no OK/Apply.** Every control writes straight through to
 `SettingsService`, which raises `Changed`, which makes `App.ApplySettings` push
@@ -1559,6 +1561,7 @@ makes these numbers choosable.
 | **Widgets** | Per widget: on/off, a scale override (the presets, plus whatever a corner drag has landed on), and click-through. |
 | **Units** | Fuel litres/gallons, temperature °C/°F, speed km/h / mph. |
 | **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges and the relative's catch/defend trend column (both experimental, off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
+| **Hotkeys** | One recorder row per action: show/hide all overlays, or any single widget. See [Global hotkeys](#global-hotkeys--serviceshotkeyservice--controlshotkeyrecorder--corehotkeys). |
 | **General** | Start with Windows; only show widgets while iRacing is running; **Reset widget positions and sizes**. |
 
 - **An amber `EXPERIMENTAL` chip** marks a setting that's off by default because
@@ -1645,6 +1648,110 @@ state.
   underneath it (`OverlaySettings`, `WidgetTuning`, `UnitPreferences`,
   `UnitFormat`) is fully covered. It was reviewed by rendering it offscreen via
   `tools/RenderWidget settings`.
+
+### Global hotkeys — `Services/HotkeyService` + `Controls/HotkeyRecorder` + `Core.Hotkeys`
+
+Show and hide the overlay without leaving the car. The one interaction in this
+app that genuinely happens *while driving*: the standings are wanted on a
+straight and in the way through a chicane.
+
+**Seven bindable actions** (`HotkeyActions.All`): **all overlays at once**, plus
+one per widget. Each is a **toggle**, never a separate show and hide — the key is
+pressed blind at speed, and a driver who can't see the screen state can't pick
+the right one of a pair.
+
+**Nothing is bound out of the box.** A `RegisterHotKey` chord is taken from every
+other program on the machine, so the app claims one only when the user has named
+it. This is the one place "zero-config" yields: a default binding would be an
+outward-facing side effect on behalf of someone who never asked, and a chord that
+collides on their machine is a support ticket for a feature they weren't using.
+
+**What a chord may contain** (`Core.Hotkeys.HotkeyBinding`, tested):
+
+| Rule | Why |
+|---|---|
+| At least one of **Ctrl, Alt or Win** | A bare `F9` registered system-wide takes F9 from every program including iRacing's own black boxes. Shift alone would cost the user every capital A they type — so Shift is a fine *addition* to a chord and never the thing holding it. |
+| **No layout-dependent punctuation** | `VK_OEM_1` is `;` on a US keyboard and `ü` on a German one, so a name for it in `settings.json` would be a lie somewhere. Letters, digits, F1–F24, the numeric pad, the editing block and the arrows are bindable. |
+| **No Tab, no Escape** | Alt+Tab and Ctrl+Shift+Esc belong to Windows; a chord that successfully took one of their neighbours would be worse than one that failed to register. Escape is then free to mean "never mind" in the recorder. |
+
+Chords round-trip through `settings.json` as strings (`"AllWidgets":
+"Ctrl+Alt+F9"`) — one representation for the file and the screen, so what the
+user sees is what the file holds. Parsing is order- and case-insensitive; writing
+is canonical (`Ctrl, Alt, Shift, Win`, then the key), so a hand-edited file
+settles on one spelling. Anything unusable in the file — an unknown action, an
+unparseable chord, the same chord twice — is dropped on load by
+`HotkeyMap.Sanitize` rather than carried, so what survives is exactly what gets
+bound.
+
+**One chord fires one thing.** Assigning a chord takes it from whichever action
+had it (`HotkeyMap.With`), because Windows delivers `WM_HOTKEY` to a single
+registration — a map holding it twice has a lie in it. The row it was taken from
+goes blank in front of the user, which is how every keybinding UI does it.
+
+**Hiding is momentary and is not persisted** (`Core.Hotkeys.HotkeySuppression`).
+It lives for the process and starts empty. Two reasons: the per-widget checkboxes
+in the tray and the settings window already own "I don't want the radar", and an
+app quit while hidden would come back to a blank screen indistinguishable from a
+broken one. It's a third switch alongside `WidgetVisibility.ShouldShow`'s two
+(the user's toggle, and the sim being up), kept separate so none can overwrite
+another.
+
+Three toggle cases, and the third is the one worth stating:
+
+- **All overlays** hides everything; pressing it again brings **everything** back,
+  including widgets that had been hidden individually first. One key always
+  restores the screen — a driver hunting for a second key to finish the job is a
+  driver looking at the wrong thing.
+- **A single widget** toggles on its own.
+- **A single widget pressed while everything is hidden** brings back that one and
+  leaves the rest hidden. Otherwise the press would change nothing visible, which
+  reads as a broken key.
+
+**Registration is `RegisterHotKey` on a message-only window** — an `HwndSource`
+parented to `HWND_MESSAGE`, which Windows never shows, focuses or puts in the
+taskbar. This is the only kind of hotkey that works while iRacing has the
+foreground: WPF's own `InputBinding`s need focus and the overlay windows never
+have it. `MOD_NOREPEAT` is always set, or a held key would strobe the overlay at
+the keyboard repeat rate.
+
+**Refusals are reported, not swallowed.** Registration is system-wide and
+exclusive, so a chord another program already owns comes back as
+`ERROR_HOTKEY_ALREADY_REGISTERED` and surfaces as a tray balloon naming the
+chord. A hotkey that silently does nothing is indistinguishable from a broken
+app. `HotkeyService.Apply` no-ops when the bindings are unchanged, so
+`App.ApplySettings` can hand it every settings change without re-taking chords or
+repeating the message on each scale drag.
+
+**The service lets go of every chord while the settings window is open**
+(`Suspend`/`Resume`). A chord this app holds is delivered to this app as
+`WM_HOTKEY` and never reaches the focused window as a keystroke — so without this,
+the one combination you could never re-record in the key box is the one you had
+already bound. Nothing is lost: the settings window is open in the pits, which is
+exactly when a show/hide key has nothing to do.
+
+**The recorder** (`Controls/HotkeyRecorder`) is a button you click and then press
+the combination into, rather than two dropdowns — the question being answered is
+"is this comfortable to hit blind", and only pressing it answers that. It
+swallows every key while listening (or Alt would open a menu, Tab would move
+focus and Space would re-click the button), unwraps the `Key.System` /
+`SystemKey` shape Alt combinations arrive in, and **rejects an unusable chord in
+place** — the box says `Hold Ctrl, Alt or Win` and keeps listening, so the user
+finds out here rather than mid-race. At rest it wears the same `#262D38` fill and
+`#46525F` edge as the combo boxes; listening, it goes accent-edged with accent
+text, which is the only cue that the next key pressed is about to be taken rather
+than typed.
+
+**Keyboard only, deliberately.** A wheel button arrives as joystick input and
+never reaches `RegisterHotKey`; binding one needs the sim's own `dc`/button
+telemetry, which is a different mechanism.
+
+**Known limitations:**
+- No wheel-button binding, above.
+- `HotkeyService` and `HotkeyRecorder` have no automated tests — Win32 and WPF
+  glue (see Test coverage). Everything they decide (`HotkeyBinding`,
+  `HotkeyMap`, `HotkeySuppression`) is in `Core.Hotkeys` and is covered.
+- The chord is not checked against iRacing's own bindings, which the SDK doesn't
+  publish. A chord bound in both fires both.
 
 ### Drag-to-resize — `Controls/WidgetResizeGrip` + `Core.Settings.ScaleDrag`
 
@@ -2050,7 +2157,7 @@ on the content root (see the tray icon section).
 
 ## Test coverage
 
-**824 xUnit tests across 58 files**, all in `IRacingOverlay.Core.Tests` (the
+**881 xUnit tests across 61 files**, all in `IRacingOverlay.Core.Tests` (the
 `App` and `Infrastructure` projects are intentionally not unit tested — see
 [DEVELOPMENT.md](DEVELOPMENT.md#testing-conventions)):
 
@@ -2111,6 +2218,9 @@ on the content root (see the tray icon section).
 | `Settings/ScaleDragTests.cs` | The least-squares uniform scale from a two-axis drag, fixed-origin measurement, band clamping |
 | `Settings/SettingsLocationTests.cs` | Installed vs source-build folder selection |
 | `Settings/WidgetVisibilityTests.cs` | `ShouldShow(isEnabled, isSimConnected, hideWhenSimClosed)` across every combination |
+| `Hotkeys/HotkeyBindingTests.cs` | Chord parsing (any order, case, `Ctrl`/`Control` spelling) and canonical writing; a bare key and Shift-alone rejected; each of Ctrl/Alt/Win sufficient; layout-dependent punctuation, Tab and Escape not bindable; malformed chords (no key, two keys, a repeated modifier); round-trip; the bindable set covering the F-key and numeric-pad rows |
+| `Hotkeys/HotkeyMapTests.cs` | Assigning canonically, a chord taken from whichever action held it, reassignment leaving other actions alone, clearing (null and unregisterable), and `Sanitize` dropping unknown actions, unusable chords and duplicates deterministically |
+| `Hotkeys/HotkeySuppressionTests.cs` | Empty until pressed; all-widgets clearing and restoring the screen; a single widget toggling alone; a single widget pressed while everything is hidden coming back on its own; all-widgets also clearing individual hides; an unknown action changing nothing |
 | `Demo/RacePresetsTests.cs` / `Demo/DemoFieldPlannerTests.cs` | The demo race presets and the largest-remainder split of a grid across their classes, guaranteeing every class and the player's class a seat |
 
 ## What isn't here
