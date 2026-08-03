@@ -302,6 +302,14 @@ same weight. A driver scanning it cannot tell a *reading* from a *call*. The
 pit window made this worse rather than better: it's the most actionable line on
 the widget and it renders exactly like the burn average four rows above it.
 
+The stint plan (`out/fuel-stint-plan.png`) is the first line that *doesn't* fall
+into this trap, and only because it had somewhere to belong: it is drawn as a
+continuation of the pit window rather than as a seventh block — no separator of
+its own, 4px under it, 12px bold in `TextSecondary` against the window's 16px
+`TextPrimary`. The pair reads as one call with its working shown underneath.
+That subordination is the shape move 1 wants for the whole lower half; it just
+can't be reached one strip at a time.
+
 **Move.** Split the fuel widget into two zones in the same material: readings
 above, engineer's calls below, separated by something stronger than the current
 hairline — a 2px structural rule and a step in the caption treatment. **No new

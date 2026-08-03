@@ -267,10 +267,12 @@
                 </Border>
             </DockPanel>
 
-            <!-- next-stop actions -->
+            <!-- next-stop actions. The ADD column is Auto rather than a half share:
+                 "+2 stops" is one character wider than half this panel allows, and
+                 an even split clipped the plural off. -->
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -342,6 +344,42 @@
                                Foreground="{StaticResource TextPrimary}" />
                 </DockPanel>
             </StackPanel>
+
+            <!-- Stint plan: where the rest of the stops fall. The window above
+                 places the next one; for an endurance stint the sequence is the
+                 decision, and "+2 stops" beside ADD counts them without ever
+                 saying where.
+
+                 Sits directly under the window with no separator of its own,
+                 because it is the same thought continued - the window's closing
+                 lap is literally the first entry here. Lap and litres per stop,
+                 whole litres: a fill two stops out is a plan, not a reading.
+
+                 Only appears from two stops upward. One stop would repeat the lap
+                 six pixels above it and the ADD figure above that. -->
+            <DockPanel Margin="0,4,0,0"
+                       Visibility="{Binding HasStintPlan, Converter={StaticResource BoolToVis}}">
+                <TextBlock DockPanel.Dock="Left"
+                           Text="STOPS"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,0"
+                           Style="{StaticResource Caption}" />
+
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding StintPlanMoreText}"
+                           VerticalAlignment="Center"
+                           Margin="6,0,0,0"
+                           Style="{StaticResource Caption}"
+                           Foreground="{StaticResource TextSecondary}" />
+
+                <TextBlock Text="{Binding StintPlanText}"
+                           HorizontalAlignment="Left"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Typography.NumeralAlignment="Tabular"
+                           Foreground="{StaticResource TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
 
             <!-- Push-or-save: what the "SAVE TO" figure above actually costs.
                  The target on its own tells a driver what to burn but not whether

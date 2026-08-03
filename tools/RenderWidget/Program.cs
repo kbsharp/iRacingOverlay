@@ -47,8 +47,8 @@ internal static class Program
     /// </summary>
     private static readonly string[] AllTargets =
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
-         "fuel-multistop", "fuel-window", "radar", "radar-danger", "radar-unresolved", "delta",
-         "track-map", "track-map-learning", "welcome", "settings"];
+         "fuel-multistop", "fuel-window", "fuel-stint-plan", "radar", "radar-danger",
+         "radar-unresolved", "delta", "track-map", "track-map-learning", "welcome", "settings"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -356,6 +356,11 @@ internal static class Program
         if (targets.Contains("fuel-window"))
         {
             results.Add(("fuel-window", RenderFuelWindow()));
+        }
+
+        if (targets.Contains("fuel-stint-plan"))
+        {
+            results.Add(("fuel-stint-plan", RenderFuelStintPlan()));
         }
 
         if (targets.Contains("relative-traffic"))
@@ -766,6 +771,52 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "Warning: fuel-window expected a window still to open, got none.");
+        }
+
+        return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// Renders the fuel widget with a full stint plan on it - the endurance case
+    /// the strip exists for, and the widest line it can draw: three stops, each a
+    /// two-digit lap and a two-digit fill.
+    ///
+    /// Staged the same way as the other fuel scenes, because the demo's race is
+    /// four minutes long and has no stops in it. A dozen clean laps at a fixed
+    /// 2.5 L teach the burn and leave 30 L on lap 13; against 68 laps to the flag
+    /// that is a three-stop race. Everything downstream is the real planner,
+    /// formatter and bindings.
+    /// </summary>
+    private static Window RenderFuelStintPlan()
+    {
+        var vm = new FuelViewModel(new FuelCalculator(), new LapTimeTracker(), "Demo");
+        vm.ApplySettings(new OverlaySettings());
+
+        if (CaptureDemoFrame(vm) is not { } frame)
+        {
+            Console.Error.WriteLine("Warning: fuel-stint-plan never received a demo frame.");
+            return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+        }
+
+        const int lapsRemaining = 68;
+        const double burn = 2.5;
+
+        var fuel = 60.0;
+        var time = 0.0;
+        var lap = 1;
+        for (; lap <= 12; lap++)
+        {
+            vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+            time += 90;
+            fuel -= burn;
+        }
+
+        vm.ApplyTelemetry(Racing(frame, lap, fuel, time, lapsRemaining));
+
+        if (!vm.HasStintPlan)
+        {
+            Console.Error.WriteLine(
+                "Warning: fuel-stint-plan expected a multi-stop plan, got none.");
         }
 
         return new IRacingOverlay.App.FuelWindow { DataContext = vm };

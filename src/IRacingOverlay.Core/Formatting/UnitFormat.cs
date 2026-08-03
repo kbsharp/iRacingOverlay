@@ -30,6 +30,17 @@ public static class UnitFormat
         return converted.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Fuel volume as whole units. For figures that are a <i>plan</i> rather than
+    /// a reading - a fill three stops away is not known to a hundredth of a litre,
+    /// and quoting it that way would claim a precision the arithmetic doesn't have.
+    /// </summary>
+    public static string FuelWhole(double liters, FuelUnit unit)
+    {
+        var converted = unit == FuelUnit.Gallons ? liters * GallonsPerLiter : liters;
+        return Math.Round(converted).ToString("0", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>The short unit label for a fuel figure ("L" / "gal").</summary>
     public static string FuelLabel(FuelUnit unit)
         => unit == FuelUnit.Gallons ? "gal" : "L";
