@@ -84,6 +84,39 @@ public sealed class PitLossTracker
         }
     }
 
+    /// <summary>
+    /// The <b>fastest</b> stop seen here, or null until <see cref="IsLearned"/>.
+    ///
+    /// This is the splash-and-dash stand-in. The sim publishes no fill rate, so the
+    /// stationary half of a stop can't be computed - but a stop that only takes a
+    /// few litres is the shortest kind of stop there is, and the shortest one the
+    /// field has actually made is a measurement of exactly that. Minimum rather
+    /// than median on purpose: the median is a typical <i>full</i> service, which is
+    /// the wrong thing to price a splash against.
+    ///
+    /// It is a floor, not a promise. The quickest stop in the sample might have
+    /// been someone taking nothing at all, which is why the readout carrying it
+    /// says "~" and the whole strip states what it spent.
+    /// </summary>
+    public double? FastestLossSeconds
+    {
+        get
+        {
+            if (!IsLearned)
+            {
+                return null;
+            }
+
+            var fastest = double.MaxValue;
+            foreach (var sample in _samples)
+            {
+                fastest = Math.Min(fastest, sample);
+            }
+
+            return fastest;
+        }
+    }
+
     /// <summary>Forgets everything. Called automatically when the session changes -
     /// a practice lane and a race lane are not the same measurement.</summary>
     public void Reset()

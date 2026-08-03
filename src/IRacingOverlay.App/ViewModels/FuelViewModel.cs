@@ -666,7 +666,9 @@ public sealed class FuelViewModel : OverlayViewModelBase
             strategy,
             estimate.AverageLitersPerLap,
             _saveCostTracker.Cost,
-            _pitLossTracker.MedianLossSeconds);
+            _pitLossTracker.MedianLossSeconds,
+            _pitLossTracker.FastestLossSeconds,
+            _metadata?.TankCapacityLiters ?? 0);
 
         HasFuelSave = plan.HasPlan;
         FuelSaveCostText = FuelSaveFormat.TotalCost(plan);

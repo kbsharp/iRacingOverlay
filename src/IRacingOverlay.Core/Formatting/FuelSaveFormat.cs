@@ -30,7 +30,13 @@ public static class FuelSaveFormat
 
     /// <summary>
     /// The working behind the headline, e.g. "0.4s/lap slower for 14 laps" - the
-    /// part a driver can check on the next lap.
+    /// part a driver can check on the next lap - plus the third way out when there
+    /// is one: "· splash ~24s".
+    ///
+    /// The splash rides here rather than beside the pit figure because the headline
+    /// row has no width left, and because the tilde matters: it is the quickest
+    /// stop the field has made standing in for a stop nobody has measured, not a
+    /// figure computed from a fill rate the sim never publishes.
     /// </summary>
     public static string Working(in FuelSavePlan plan)
     {
@@ -42,8 +48,15 @@ public static class FuelSaveFormat
         var laps = plan.LapsRemaining.ToString(CultureInfo.InvariantCulture);
         var lapWord = plan.LapsRemaining == 1 ? " lap" : " laps";
 
-        return plan.CostPerLapSeconds.ToString("0.0", CultureInfo.InvariantCulture)
+        var text = plan.CostPerLapSeconds.ToString("0.0", CultureInfo.InvariantCulture)
             + "s/lap slower for " + laps + lapWord;
+
+        if (plan.SplashLossSeconds is { } splash)
+        {
+            text += " · splash ~" + Seconds(splash) + "s";
+        }
+
+        return text;
     }
 
     /// <summary>
