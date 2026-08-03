@@ -108,6 +108,14 @@ trigger a check anytime from the tray's **Check for updates**.
   appears only while the mouse is over the widget, so nothing sits on screen
   while you're driving. Widgets scale rather than reflow, so a resized panel
   keeps its layout.
+- **Bind a hotkey to show and hide the overlay** in Settings → Hotkeys — the one
+  thing here you'll want to do without taking your hands off the wheel. One for
+  all the overlays at once, or one per widget; click the key box and press the
+  combination you want. It needs Ctrl, Alt or Win in it, and nothing is bound
+  until you bind it, because these work everywhere in Windows and shouldn't take
+  a key combination off you without being asked. Hiding lasts until you press the
+  key again — it isn't remembered across a restart. Keyboard only for now: a
+  wheel button doesn't reach Windows as a keystroke.
 - **Positions, sizes and the UI scale are remembered between runs** (in
   `%LocalAppData%\IRacingOverlay\settings.json`). A layout saved on a monitor
   you've since unplugged falls back to the default rather than opening
@@ -116,7 +124,8 @@ trigger a check anytime from the tray's **Check for updates**.
 - **Settings…** opens a normal window with everything that doesn't fit in a
   menu: per-widget scale and click-through, units (litres/gallons, °C/°F), the
   colour-blind palette, the tuning numbers (fuel safety margin, setup flash
-  duration, radar range, how many cars each list shows), and start-with-Windows.
+  duration, radar range, how many cars each list shows), the hotkeys above, and
+  start-with-Windows.
   There's no OK/Apply — changes apply as you make them, so you can watch the
   overlay react.
 - **Click-through** makes a widget ignore the mouse so clicks reach the sim. A
