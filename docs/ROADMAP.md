@@ -47,11 +47,11 @@ item.
 The six widgets are close to finished. The thing that makes this a product
 rather than a nicer irDashies is the **strategy layer** — the calls a race
 engineer makes on the radio, drawn continuously, each one showing the
-measurement it used so you can tell when it's wrong. Six of those calls exist
+measurement it used so you can tell when it's wrong. Seven of those calls exist
 (pit-exit projection, push-or-save, traffic meeting point, the pit window, the
-stint plan and the stint outlook). The rest of the engineer's job — where you
-actually finish, who jumps you if they stop — is Phase 2, and it's the reason
-anyone pays.
+stint plan, the stint outlook and the projected finish). What's left of the
+engineer's job — who jumps you if they stop, and the splash-and-dash — is the
+rest of Phase 2, and it's the reason anyone pays.
 
 Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
 Everything after is the difference between a good tool and one people
@@ -153,10 +153,16 @@ resolved:
   **Recommendation: keep, untag, stay opt-in** — it costs nothing when off and
   it genuinely helps in GT3 fields. Decide with the relative-widget question
   under [Research first](#research-first).
-- **Catch/defend pace trend.** Phase 2.3 gives its maths a legible home
-  (projected finishing position). Once that lands, the row column either
-  carries a unit (`-0.4s/lap`) and loses the tag, or it goes and the countdown
-  alone stays. Either way the chip goes.
+- **Catch/defend pace trend.** Its maths now has a legible home: the projected
+  finish strip
+  ([FEATURES.md](FEATURES.md#projected-finish--corestrategyfinishprojector))
+  aggregates exactly this rate into a position, and needs no teaching. So the
+  question left for the *row column* is narrower than it was — either it carries
+  a unit (`-0.4s/lap`) and loses the tag, or it goes and the strip plus the
+  countdown carry the meaning between them. **Recommendation: delete the
+  column.** The strip says the thing it was reaching for, and a per-row rate
+  next to an aggregate of the same rates is the same number twice. Either way
+  the chip goes.
 
 ### 1.7 Diagnostics you can hand over — **S**
 
@@ -173,25 +179,6 @@ SDK variables came back absent, the active track/car, and the tail of
 **This is the reason to pay.** Everything here is measured or published
 arithmetic, all of it in laps and seconds, and none of it is drawn by any
 overlay on the market.
-
-### 2.3 Projected finishing position — **M**
-
-```
-AT THE FLAG    P8        ▲2 from here
-```
-
-The catch/defend maths was built, tested and then switched off because
-`▲ 0.2` on a row means nothing without teaching. The maths was never the
-problem. Aggregated, it produces a number that needs no teaching at all: apply
-each nearby car's closing rate over the remaining laps and count who ends up
-where.
-
-Reuses `PaceTrendTracker` wholesale, states the assumption it makes (everyone
-holds current pace, nobody stops), and self-suppresses when the rates aren't
-confident or the flag is too far out for a projection to mean anything —
-exactly as the traffic forecast does past three laps.
-
-This also resolves the parked pace-trend column one way or the other (see 1.6).
 
 ### 2.4 Who jumps you if they stop — **M**
 

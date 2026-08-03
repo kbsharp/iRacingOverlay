@@ -49,7 +49,7 @@ internal static class Program
         ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
          "fuel-multistop", "fuel-window", "fuel-stint-plan", "fuel-stint", "radar",
          "radar-danger", "radar-unresolved", "delta", "track-map", "track-map-learning",
-         "welcome", "settings"];
+         "welcome", "settings", "relative-finish"];
 
     [STAThread]
     private static int Main(string[] args)
@@ -374,6 +374,11 @@ internal static class Program
             results.Add(("relative-traffic", RenderRelativeTraffic()));
         }
 
+        if (targets.Contains("relative-finish"))
+        {
+            results.Add(("relative-finish", RenderRelativeFinish()));
+        }
+
         return results;
     }
 
@@ -437,6 +442,131 @@ internal static class Program
         }
 
         return new IRacingOverlay.App.RelativeWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// Renders the relative with its projected-finish strip showing.
+    ///
+    /// The demo can't reach this one: its race is a four-minute countdown with no
+    /// lap limit, and its field holds station, so there is neither a flag close
+    /// enough to project to nor a gap moving in a way a minute of racing could
+    /// vouch for. Staged instead - a warmed demo frame supplies the field, then a
+    /// minute of frames is replayed with six laps to the flag and the player's own
+    /// class closing and escaping around them. Everything downstream is the real
+    /// projector, formatter and bindings.
+    /// </summary>
+    private static Window RenderRelativeFinish()
+    {
+        var vm = new RelativeViewModel("Demo");
+        using var source = new SimulatedTelemetrySource();
+
+        SessionMetadata? metadata = null;
+        TelemetrySnapshot? latest = null;
+        source.SessionMetadataReceived += (_, m) =>
+        {
+            metadata = m;
+            vm.ApplySessionMetadata(m);
+        };
+        source.TelemetryReceived += (_, s) =>
+        {
+            latest = s;
+            vm.ApplyTelemetry(s);
+        };
+        vm.SetConnectionState(true);
+        source.Start();
+
+        var started = DateTime.UtcNow;
+        while ((latest is null || metadata is null) && DateTime.UtcNow - started < WarmupCap)
+        {
+            Thread.Sleep(50);
+        }
+
+        source.Stop();
+
+        if (latest is not { } frame || metadata is null)
+        {
+            Console.Error.WriteLine("Warning: relative-finish never received a demo frame.");
+            return new IRacingOverlay.App.RelativeWindow { DataContext = vm };
+        }
+
+        foreach (var staged in StageClosingField(frame, metadata))
+        {
+            vm.ApplyTelemetry(staged);
+        }
+
+        if (!vm.HasFinish)
+        {
+            Console.Error.WriteLine(
+                "Warning: relative-finish expected a projection, got none - "
+                + "the staged field taught the projector nothing.");
+        }
+
+        return new IRacingOverlay.App.RelativeWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// A minute of frames in which the player's own class is on the move: the car
+    /// ahead is being caught at half a second a lap, the one behind is arriving at
+    /// one, and the rest hold station. Gaps are written straight into
+    /// <c>F2Time</c>, which is the quantity the projector reads.
+    /// </summary>
+    private static IEnumerable<TelemetrySnapshot> StageClosingField(
+        TelemetrySnapshot frame, SessionMetadata metadata)
+    {
+        const double playerF2 = 60;
+        const double lapSeconds = 90;
+        const int lapsRemaining = 6;
+
+        if (!metadata.DriversByCarIdx.TryGetValue(frame.PlayerCarIdx, out var playerDriver))
+        {
+            yield break;
+        }
+
+        // The player's own class, in roster order, is who the finishing position is
+        // decided against - the strip counts nobody else.
+        var rivals = new List<int>();
+        foreach (var car in frame.Cars)
+        {
+            if (car.CarIdx != frame.PlayerCarIdx
+                && metadata.DriversByCarIdx.TryGetValue(car.CarIdx, out var driver)
+                && driver.ClassShortName == playerDriver.ClassShortName)
+            {
+                rivals.Add(car.CarIdx);
+            }
+        }
+
+        // Gap now and seconds a lap, per rival: caught, escaping, arriving, then
+        // holding for everyone further down the order.
+        double[] starts = [-2.0, -20.0, 1.5];
+        double[] rates = [0.5, 0.1, -1.0];
+
+        for (var step = 0; step <= 60; step++)
+        {
+            double time = step;
+            var cars = new CarTelemetry[frame.Cars.Count];
+
+            for (var i = 0; i < frame.Cars.Count; i++)
+            {
+                var car = frame.Cars[i];
+                var rival = rivals.IndexOf(car.CarIdx);
+
+                var f2 = car.CarIdx == frame.PlayerCarIdx
+                    ? playerF2
+                    : rival >= 0 && rival < starts.Length
+                        ? playerF2 + starts[rival] + rates[rival] * (time / lapSeconds)
+                        : car.F2TimeSeconds;
+
+                cars[i] = car with { F2TimeSeconds = (float)f2 };
+            }
+
+            yield return frame with
+            {
+                SessionTimeSeconds = time,
+                SessionLapsRemain = lapsRemaining,
+                SessionTimeRemainSeconds = (float)(lapsRemaining * lapSeconds),
+                Cars = cars,
+            };
+        }
     }
 
     /// <summary>

@@ -17,6 +17,7 @@ namespace IRacingOverlay.App.ViewModels;
 public sealed class RelativeViewModel : OverlayViewModelBase
 {
     private readonly PaceTrendTracker _trends = new();
+    private readonly FinishProjector _finish = new();
 
     private SessionMetadata? _metadata;
     private IReadOnlyList<RelativeRowViewModel> _rows = [];
@@ -42,6 +43,10 @@ public sealed class RelativeViewModel : OverlayViewModelBase
     private string _trafficCarLabel = string.Empty;
     private string _trafficMeetingText = string.Empty;
     private Brush _trafficClassBrush = Brushes.Gray;
+    private bool _hasFinish;
+    private string _finishPositionText = string.Empty;
+    private string _finishChangeText = string.Empty;
+    private string _finishBasisText = string.Empty;
     private string _flagText = string.Empty;
     private bool _hasFlag;
     private Brush _flagBackground = Brushes.Transparent;
@@ -183,6 +188,41 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         private set => SetProperty(ref _trafficClassBrush, value);
     }
 
+    // ---- Projected finish --------------------------------------------------
+    //
+    // Where the last minute of racing puts you at the flag. Absent outside a race,
+    // more than ten laps from the end, and whenever no rival's gap is moving in a
+    // way that minute can vouch for - so it appears when the answer is a decision
+    // rather than trivia.
+
+    /// <summary>Whether the projected-finish strip is shown at all.</summary>
+    public bool HasFinish
+    {
+        get => _hasFinish;
+        private set => SetProperty(ref _hasFinish, value);
+    }
+
+    /// <summary>The projected class position, e.g. "P8".</summary>
+    public string FinishPositionText
+    {
+        get => _finishPositionText;
+        private set => SetProperty(ref _finishPositionText, value);
+    }
+
+    /// <summary>What it is a change from, e.g. "▲2 from here" or "holding P8".</summary>
+    public string FinishChangeText
+    {
+        get => _finishChangeText;
+        private set => SetProperty(ref _finishChangeText, value);
+    }
+
+    /// <summary>The assumption, stated: "over 6 laps at current pace".</summary>
+    public string FinishBasisText
+    {
+        get => _finishBasisText;
+        private set => SetProperty(ref _finishBasisText, value);
+    }
+
     public string FlagText
     {
         get => _flagText;
@@ -322,9 +362,26 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         TrafficClassBrush = ClassColorBrush.Resolve(RatingFormat.NormalizeHexColor(threat.ClassColorRaw));
     }
 
+    /// <summary>
+    /// Advances the finish projection. Stateful, but safe to run on a settings
+    /// replay as well as a telemetry frame: the gap histories ignore a repeated
+    /// timestamp, exactly as the pace trends beside them do.
+    /// </summary>
+    private void UpdateFinish(TelemetrySnapshot snapshot)
+    {
+        _finish.Update(snapshot, _metadata);
+        var projection = _finish.Projection;
+
+        HasFinish = projection.HasProjection;
+        FinishPositionText = FinishFormat.Position(projection);
+        FinishChangeText = FinishFormat.Change(projection);
+        FinishBasisText = FinishFormat.Basis(projection);
+    }
+
     private void UpdateRows(TelemetrySnapshot snapshot)
     {
         UpdateTraffic(snapshot);
+        UpdateFinish(snapshot);
 
         var computed = RelativeCalculator.Compute(snapshot, _metadata, _slotsPerSide);
         _trends.Update(snapshot, _metadata, computed);

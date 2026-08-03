@@ -505,6 +505,59 @@ has to be taught before it reads.
 - It forecasts the car **now behind** you; one still more than half a lap back
   enters the window (and the forecast) as it comes round, not before.
 
+### Projected finish — `Core.Strategy.FinishProjector`
+
+A strip under the relative's rows saying where the last minute of racing puts
+the player at the flag.
+
+```
+AT THE FLAG  P4  ▼1 from here                over 6 laps at current pace
+```
+
+**This is the catch/defend maths, in the form that works.** The per-row version
+was built, tested and switched off because `▲ 0.2` beside a driver's name is a
+rate nobody can read without being taught it
+([DECISIONS.md](DECISIONS.md#catchdefend-pace-trend--off-by-default-pending-a-legible-form)).
+The maths was never the problem. Aggregated over the class it produces a
+position and a count of places — two things every driver already owns.
+
+**The gap is `F2Time`**, the same currency the standings' gaps and the pit-exit
+projection use, which is what makes lapped traffic sort itself out without laps
+being counted separately. A least-squares slope through a **60-second** window of
+those gaps is the rate, converted to seconds per lap; running each rival's rate
+forward over the laps that are left and counting who ends up ahead gives the
+position.
+
+**Both assumptions ride on the same line** — `over 6 laps at current pace`. The
+rates are run forward, not raced: nobody stops again and nobody finds anything.
+That is what "from here" means, and the strip says so rather than leaving it to
+be inferred.
+
+**Holding station is an answer**, so it gets words rather than a `▲0`: `holding
+P8`. A glyph that fires with a zero beside it is the same failure as a column of
+zeroes in the position-change column.
+
+**When it's absent:**
+- Outside a race — `F2Time` carries a best lap time there, not a gap.
+- **More than 10 laps from the flag.** A minute of gaps cannot vouch for a race
+  that still has tyres, fuel loads and traffic to get through. Same
+  self-suppression as the traffic forecast past three laps, at the scale this
+  question is asked on.
+- When **no rival's gap** is moving in a way that minute can vouch for — eight
+  samples spanning twenty seconds, with the history thrown away on any
+  single-frame jump over 3s (a stop, a tow, a lapping) and on a session change.
+  Rivals without a usable rate are taken as holding station, which moves nobody.
+- Other classes never count: a GTP car ahead is not a place in a GT3 driver's
+  race.
+
+**No colour on the arrow.** Green/red here would collide with the delta column,
+and `▲`/`▼` is already red in the standings and amber on the fuel widget — this
+strip stays out of that argument until [STYLE.md](STYLE.md) move 3 settles it.
+
+`render.ps1 relative-finish` stages six laps to the flag with the player's own
+class closing and escaping around them. The demo can't produce it: its race is a
+four-minute countdown and its field holds station.
+
 ### Projected iRating — `IRatingChipViewModel` / `Core.Rating`
 
 A chip in the session strip of **both** the standings and the relative: an
@@ -2370,6 +2423,8 @@ on the content root (see the tray icon section).
 | `Strategy/StintPaceTrackerTests.cs` | Reading a stint's trend off its own laps: rate recovered in both directions, sample minimum, flat and immaterial trends reported as nothing, a slow lap dropped rather than counted as degradation, the stint ended by a pit stop / a backwards lap counter / a session change, out-lap and skipped laps not recorded, reset |
 | `Strategy/StintOutlookPlannerTests.cs` | The stint-worth horizon: the crossing lap where cumulative loss reaches one pit stop, no horizon while gaining time or without a learned loss, zero loss treated as unknown, the extrapolation limit at one observed stint, a horizon already passed still named |
 | `Formatting/StintOutlookFormatTests.cs` | Signed trend with its unit, `worth ~n laps` and its absence, the working line with and without the pit loss it spent, placeholders for no outlook |
+| `Strategy/FinishProjectorTests.cs` | Running rivals' measured rates out to the flag: a car arriving and one that can't, a pass landing before the flag, every rival aggregated rather than the nearest, other classes and non-roster cars excluded, non-race and beyond-ten-laps suppression, too few frames to rate anyone, a pit-stop-sized jump restarting the history, session reset |
+| `Formatting/FinishFormatTests.cs` | Position and signed place-change as a sentence, `holding Pn` instead of a zero arrow, the stated basis with singular last lap, placeholders for no projection |
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
 | `Theme/MeaningPaletteTests.cs` | Both variants define every signal; default matches the App.xaml hexes; colour-blind gain/loss and lap tints stay distinct under deutan+protan and beat the pair they replace; already-safe signals left unchanged; glow keeps three stops with a transparent edge |
