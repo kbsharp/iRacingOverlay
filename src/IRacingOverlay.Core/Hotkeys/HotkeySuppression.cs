@@ -38,11 +38,13 @@ public sealed class HotkeySuppression
     ///
     /// Three cases, and the third is the one that needs stating:
     /// <list type="bullet">
-    /// <item><see cref="HotkeyActions.AllWidgets"/> hides everything, and the
-    /// next press brings <b>everything</b> back - including widgets that were
-    /// individually hidden first. One key always restores the screen; a driver
-    /// hunting for a second key to finish the job is a driver looking at the
-    /// wrong thing.</item>
+    /// <item><see cref="HotkeyActions.AllWidgets"/> hides everything, and from a
+    /// blank screen one press brings <b>everything</b> back - including widgets
+    /// that were individually hidden first. A driver hunting for a second key to
+    /// finish the job is a driver looking at the wrong thing. Note it clears the
+    /// screen from a <i>partly</i> hidden one too, rather than revealing: at
+    /// speed that key means "get it off my screen", and a panic key that put the
+    /// standings back entering a chicane would be the wrong way round.</item>
     /// <item>A single widget toggles on its own.</item>
     /// <item>A single widget pressed while <i>everything</i> is hidden brings
     /// back that one and leaves the rest hidden - otherwise the press would
