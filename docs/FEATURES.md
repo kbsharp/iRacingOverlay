@@ -1698,10 +1698,12 @@ another.
 
 Three toggle cases, and the third is the one worth stating:
 
-- **All overlays** hides everything; pressing it again brings **everything** back,
-  including widgets that had been hidden individually first. One key always
-  restores the screen — a driver hunting for a second key to finish the job is a
-  driver looking at the wrong thing.
+- **All overlays** hides everything; from a blank screen one press brings
+  **everything** back, including widgets that had been hidden individually first
+  — a driver hunting for a second key to finish the job is a driver looking at
+  the wrong thing. From a *partly* hidden screen it clears the rest rather than
+  revealing: at speed that key means "get it off my screen", and a panic key that
+  put the standings back entering a chicane would be the wrong way round.
 - **A single widget** toggles on its own.
 - **A single widget pressed while everything is hidden** brings back that one and
   leaves the rest hidden. Otherwise the press would change nothing visible, which
@@ -2157,7 +2159,7 @@ on the content root (see the tray icon section).
 
 ## Test coverage
 
-**881 xUnit tests across 61 files**, all in `IRacingOverlay.Core.Tests` (the
+**882 xUnit tests across 61 files**, all in `IRacingOverlay.Core.Tests` (the
 `App` and `Infrastructure` projects are intentionally not unit tested — see
 [DEVELOPMENT.md](DEVELOPMENT.md#testing-conventions)):
 
@@ -2220,7 +2222,7 @@ on the content root (see the tray icon section).
 | `Settings/WidgetVisibilityTests.cs` | `ShouldShow(isEnabled, isSimConnected, hideWhenSimClosed)` across every combination |
 | `Hotkeys/HotkeyBindingTests.cs` | Chord parsing (any order, case, `Ctrl`/`Control` spelling) and canonical writing; a bare key and Shift-alone rejected; each of Ctrl/Alt/Win sufficient; layout-dependent punctuation, Tab and Escape not bindable; malformed chords (no key, two keys, a repeated modifier); round-trip; the bindable set covering the F-key and numeric-pad rows |
 | `Hotkeys/HotkeyMapTests.cs` | Assigning canonically, a chord taken from whichever action held it, reassignment leaving other actions alone, clearing (null and unregisterable), and `Sanitize` dropping unknown actions, unusable chords and duplicates deterministically |
-| `Hotkeys/HotkeySuppressionTests.cs` | Empty until pressed; all-widgets clearing and restoring the screen; a single widget toggling alone; a single widget pressed while everything is hidden coming back on its own; all-widgets also clearing individual hides; an unknown action changing nothing |
+| `Hotkeys/HotkeySuppressionTests.cs` | Empty until pressed; all-widgets clearing and restoring the screen; a single widget toggling alone; a single widget pressed while everything is hidden coming back on its own; all-widgets clearing a partly-hidden screen rather than revealing, and clearing individual hides on the way back; an unknown action changing nothing |
 | `Demo/RacePresetsTests.cs` / `Demo/DemoFieldPlannerTests.cs` | The demo race presets and the largest-remainder split of a grid across their classes, guaranteeing every class and the player's class a seat |
 
 ## What isn't here

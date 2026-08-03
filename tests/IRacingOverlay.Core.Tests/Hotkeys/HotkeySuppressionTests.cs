@@ -73,8 +73,21 @@ public class HotkeySuppressionTests
             id => Assert.True(suppression.IsSuppressed(id)));
     }
 
-    // One key always restores the screen - a driver hunting for a second key to
-    // finish the job is a driver looking at the wrong thing.
+    // At speed that key means "get it off my screen". A panic key that put the
+    // standings back entering a chicane would be the wrong way round.
+    [Fact]
+    public void The_all_widgets_key_clears_a_partly_hidden_screen_rather_than_revealing()
+    {
+        var suppression = Create();
+
+        suppression.Toggle(WidgetIds.Radar);
+        suppression.Toggle(HotkeyActions.AllWidgets);
+
+        Assert.All(WidgetIds.All, id => Assert.True(suppression.IsSuppressed(id)));
+    }
+
+    // From a blank screen one press restores all of it - a driver hunting for a
+    // second key to finish the job is a driver looking at the wrong thing.
     [Fact]
     public void The_all_widgets_key_also_clears_individual_hides()
     {
