@@ -381,6 +381,52 @@
                            TextTrimming="CharacterEllipsis" />
             </DockPanel>
 
+            <!-- Stint outlook: which way this stint's laps are going, and how long
+                 it stays worth staying out. Everything above is about fuel; this is
+                 the other half of when to stop.
+
+                 Called STINT, not degradation, on purpose: the slope through a
+                 stint is tyres going off and a tank emptying pulling against each
+                 other, and separating them would need a constant the sim never
+                 publishes. What's drawn is what was measured - the driver's own lap
+                 times, and which way they're moving - so the working line carries
+                 the sample it rests on and the pit loss the horizon was weighed
+                 against.
+
+                 No colour. Getting slower through a stint is what tyres do, not a
+                 warning, and the sign already says which way it's going. Absent
+                 until six clean laps of this stint say something. -->
+            <StackPanel Visibility="{Binding HasStintOutlook, Converter={StaticResource BoolToVis}}">
+                <Border Height="1" Background="{StaticResource Separator}" Margin="0,6,0,6" />
+
+                <DockPanel Margin="0,0,0,3">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="STINT"
+                               VerticalAlignment="Bottom"
+                               Margin="0,0,6,1"
+                               Style="{StaticResource Caption}" />
+
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding StintWorthText}"
+                               VerticalAlignment="Bottom"
+                               Margin="6,0,0,1"
+                               Style="{StaticResource Caption}" />
+
+                    <TextBlock Text="{Binding StintTrendText}"
+                               HorizontalAlignment="Left"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextPrimary}" />
+                </DockPanel>
+
+                <TextBlock Text="{Binding StintWorkingText}"
+                           FontFamily="{StaticResource FontSmall}"
+                           FontSize="11"
+                           Foreground="{StaticResource TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
             <!-- Push-or-save: what the "SAVE TO" figure above actually costs.
                  The target on its own tells a driver what to burn but not whether
                  driving to it beats simply stopping - so both ways out are priced

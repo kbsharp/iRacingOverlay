@@ -28,6 +28,7 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private readonly SetupReminderTracker _setupTracker = new();
     private readonly PitLossTracker _pitLossTracker = new();
     private readonly SaveCostTracker _saveCostTracker = new();
+    private readonly StintPaceTracker _stintPaceTracker = new();
 
     private string _fuelLevelText = TelemetryFormat.Placeholder;
     private string _fuelLapsText = TelemetryFormat.Placeholder;
@@ -59,6 +60,11 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private bool _hasStintPlan;
     private string _stintPlanText = TelemetryFormat.Placeholder;
     private string _stintPlanMoreText = string.Empty;
+
+    private bool _hasStintOutlook;
+    private string _stintTrendText = TelemetryFormat.Placeholder;
+    private string _stintWorthText = string.Empty;
+    private string _stintWorkingText = string.Empty;
 
     private bool _hasFuelSave;
     private string _fuelSaveCostText = TelemetryFormat.Placeholder;
@@ -335,6 +341,39 @@ public sealed class FuelViewModel : OverlayViewModelBase
     }
 
     /// <summary>
+    /// Whether the stint outlook is shown at all. False until this stint's own laps
+    /// support a trend - six clean ones, and a slope big enough to survive being
+    /// rounded to hundredths. A pit stop, a tow or a session change empties it.
+    /// </summary>
+    public bool HasStintOutlook
+    {
+        get => _hasStintOutlook;
+        private set => SetProperty(ref _hasStintOutlook, value);
+    }
+
+    /// <summary>Which way the stint's laps are going, e.g. "+0.14s/lap".</summary>
+    public string StintTrendText
+    {
+        get => _stintTrendText;
+        private set => SetProperty(ref _stintTrendText, value);
+    }
+
+    /// <summary>How long the stint is worth, e.g. "worth ~19 laps"; empty while the
+    /// laps are getting quicker or the lane's cost isn't known.</summary>
+    public string StintWorthText
+    {
+        get => _stintWorthText;
+        private set => SetProperty(ref _stintWorthText, value);
+    }
+
+    /// <summary>The working behind it, e.g. "lap 12 · 8 laps fitted · vs 29s to pit".</summary>
+    public string StintWorkingText
+    {
+        get => _stintWorkingText;
+        private set => SetProperty(ref _stintWorkingText, value);
+    }
+
+    /// <summary>
     /// Whether the push-or-save tradeoff is shown at all. False while the fuel in
     /// the tank reaches the finish - there is no decision then - and false until
     /// the driver's own laps have said what saving costs them.
@@ -443,9 +482,11 @@ public sealed class FuelViewModel : OverlayViewModelBase
         // edges, so they belong here rather than in Render, which replays the same
         // frame.
         _pitLossTracker.Update(snapshot);
+        var onPitRoad = PlayerOnPitRoad(snapshot);
         _saveCostTracker.Update(
-            snapshot.Lap, snapshot.FuelLevelLiters, snapshot.SessionTimeSeconds,
-            PlayerOnPitRoad(snapshot));
+            snapshot.Lap, snapshot.FuelLevelLiters, snapshot.SessionTimeSeconds, onPitRoad);
+        _stintPaceTracker.Update(
+            snapshot.SessionNum, snapshot.Lap, snapshot.SessionTimeSeconds, onPitRoad);
 
         Render(snapshot, _fuelCalculator.Update(snapshot.Lap, snapshot.FuelLevelLiters));
         RenderSetup(snapshot);
@@ -504,6 +545,7 @@ public sealed class FuelViewModel : OverlayViewModelBase
 
         RenderGauge(fuel, strategy.FuelToFinishLiters);
         RenderPitWindow(snapshot, strategy, estimate);
+        RenderStintOutlook();
         RenderFuelSave(strategy, estimate);
         RenderPitExit(snapshot);
     }
@@ -543,6 +585,21 @@ public sealed class FuelViewModel : OverlayViewModelBase
         HasStintPlan = plan.HasPlan;
         StintPlanText = StintPlanFormat.Stops(plan, _fuelUnit);
         StintPlanMoreText = StintPlanFormat.More(plan);
+    }
+
+    /// <summary>
+    /// Prices the stint. Pure like the rest of Render - both trackers behind it are
+    /// advanced in <see cref="ApplyTelemetry"/>.
+    /// </summary>
+    private void RenderStintOutlook()
+    {
+        var outlook = StintOutlookPlanner.Compute(
+            _stintPaceTracker.Pace, _pitLossTracker.MedianLossSeconds);
+
+        HasStintOutlook = outlook.HasOutlook;
+        StintTrendText = StintOutlookFormat.Trend(outlook);
+        StintWorthText = StintOutlookFormat.Worth(outlook);
+        StintWorkingText = StintOutlookFormat.Working(outlook);
     }
 
     /// <summary>How far round the current lap the player is, which keeps the

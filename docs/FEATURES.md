@@ -829,6 +829,67 @@ them is a spreadsheet. Nothing is hidden without saying so.
 `render.ps1 fuel-stint-plan` stages a three-stop endurance race, which is also
 the widest line the strip can draw; `fuel-multistop` shows the two-stop case.
 
+### Stint outlook — `Core.Strategy` (`StintPaceTracker` + `StintOutlookPlanner`)
+
+The other half of *when to stop*. Everything above it on the widget is about
+fuel; this is about the tyres and the clock — which way this stint's lap times
+are going, and how long staying out keeps being worth it.
+
+```
+STINT   +0.18s/lap                       worth ~18 laps
+lap 12 · 12 laps fitted · vs 29s to pit
+```
+
+**Called `STINT`, not degradation, and that is the honest part.** The slope
+through a stint is two effects pulling against each other: tyres going off make
+laps slower, a tank emptying makes them faster. Separating them needs a
+seconds-per-litre-of-*weight* figure the sim never publishes — and inventing one
+is the move this project doesn't make ([ROADMAP rule 3](ROADMAP.md#how-something-gets-on-this-list)).
+So the readout is what was measured: the driver's own lap times, and which way
+they're moving, checkable against their own timing screen a lap later.
+
+That the two are mixed makes a *losing* reading **conservative rather than
+misleading** — fuel burn-off has been flattering the later laps the whole time,
+so if the line still slopes up, the tyres are giving away at least that much.
+
+**The sign is the reading.** `-0.04s/lap` says the stint is still coming to the
+driver and there is nothing to fix; `+0.18s/lap` says it's going away. Same
+magnitude, opposite calls, so the sign is never dropped — the same rule the
+delta bar follows, and the same two decimals.
+
+**`worth ~n laps`** is the second half, and it follows from two measured
+numbers. A stint losing `r` seconds a lap has by its `n`th lap given away
+`r · n(n−1)/2` against the pace it started on; set that equal to the learned pit
+loss and solve for `n`. Past that many laps, staying out has cost more than
+stopping would have. **The assumption is stated**: it treats a stop as resetting
+the car to the pace this stint began at, and the working line shows the pit loss
+it spent, exactly as the pit-exit strip does.
+
+**Refused more often than answered:**
+- Fewer than **six clean laps** in the stint — a slope through four points is a
+  coincidence, the same bar the save-cost fit sets.
+- Laps more than **5%** off the stint's best are dropped: traffic, a mistake or a
+  spin late in a stint would invent a degradation that isn't there. It doubles as
+  a bound on how steep a reported trend can get.
+- Trends under **0.03 s/lap** aren't reported at all. That's a materiality floor,
+  not a rounding one: across a twenty-lap stint it's half a second, inside the
+  scatter the outlier filter is already wading through.
+- No `worth ~n` while the laps are getting **quicker** (nothing is being given
+  up), or before the lane's cost has been learned.
+- No `worth ~n` further than **one whole observed stint** past the laps actually
+  driven — the same extrapolation limit the push-or-save fit applies.
+- **Everything is thrown away** at a pit stop, a tow, a lap counter going
+  backwards, or a session change. The laps before a stop describe tyres that
+  aren't on the car any more.
+
+**No colour.** Getting slower through a stint is what tyres do, not a warning,
+and the sign already says which way it's going.
+
+`render.ps1 fuel-stint` stages a stint going away at 0.18 s/lap against a learned
+29 s stop. The demo can't produce this one on its own, which is the tracker
+working: every demo lap takes exactly the same time, so a slope through them is
+correctly nothing at all.
+
 ### Pit-exit projection — `Core.Strategy` (`PitLossTracker` + `PitExitProjector`)
 
 A strip at the bottom of the fuel widget answering the question the rest of that
@@ -2306,6 +2367,9 @@ on the content root (see the tray icon section).
 | `Strategy/PitWindowCalculatorTests.cs` | Naming both edges and counting down to each, the closing edge holding still across a lap, no window when the tank reaches the finish, multi-stop opening immediately, an already-passed opening clamped to the current lap, missing capacity/burn/race-length/lap number, a tank too small for a lap, the safety margin moving the opening, and the opening lap being the first whose fill fits the tank |
 | `Strategy/StintPlannerTests.cs` | Laying out the stops: fills to capacity until a final stop that takes only what's needed, the first stop matching the pit window's closing lap, the count agreeing with the `+n stops` note, every stint fitting in the tank, a single stop not being a plan, suppression when the tank reaches the finish or an input is missing, an absurd race length staying bounded, and the plan holding still across a lap |
 | `Formatting/StintPlanFormatTests.cs` | Three stops drawn in full, more than three drawing two plus `+n more`, gallons converted whole, placeholders for no plan and for a single stop |
+| `Strategy/StintPaceTrackerTests.cs` | Reading a stint's trend off its own laps: rate recovered in both directions, sample minimum, flat and immaterial trends reported as nothing, a slow lap dropped rather than counted as degradation, the stint ended by a pit stop / a backwards lap counter / a session change, out-lap and skipped laps not recorded, reset |
+| `Strategy/StintOutlookPlannerTests.cs` | The stint-worth horizon: the crossing lap where cumulative loss reaches one pit stop, no horizon while gaining time or without a learned loss, zero loss treated as unknown, the extrapolation limit at one observed stint, a horizon already passed still named |
+| `Formatting/StintOutlookFormatTests.cs` | Signed trend with its unit, `worth ~n laps` and its absence, the working line with and without the pit loss it spent, placeholders for no outlook |
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
 | `Theme/MeaningPaletteTests.cs` | Both variants define every signal; default matches the App.xaml hexes; colour-blind gain/loss and lap tints stay distinct under deutan+protan and beat the pair they replace; already-safe signals left unchanged; glow keeps three stops with a transparent edge |

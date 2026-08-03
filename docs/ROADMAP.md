@@ -47,11 +47,11 @@ item.
 The six widgets are close to finished. The thing that makes this a product
 rather than a nicer irDashies is the **strategy layer** — the calls a race
 engineer makes on the radio, drawn continuously, each one showing the
-measurement it used so you can tell when it's wrong. Five of those calls exist
-(pit-exit projection, push-or-save, traffic meeting point, the pit window, and
-now the stint plan). The rest of the engineer's job — how long the stint is
-worth, where you actually finish, who jumps you if they stop — is Phase 2, and
-it's the reason anyone pays.
+measurement it used so you can tell when it's wrong. Six of those calls exist
+(pit-exit projection, push-or-save, traffic meeting point, the pit window, the
+stint plan and the stint outlook). The rest of the engineer's job — where you
+actually finish, who jumps you if they stop — is Phase 2, and it's the reason
+anyone pays.
 
 Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
 Everything after is the difference between a good tool and one people
@@ -173,26 +173,6 @@ SDK variables came back absent, the active track/car, and the tail of
 **This is the reason to pay.** Everything here is measured or published
 arithmetic, all of it in laps and seconds, and none of it is drawn by any
 overlay on the market.
-
-### 2.2 Tyre degradation and the stint that's worth it — **M/L, the second moat item**
-
-```
-PACE   -0.04 s/lap        stint best ~14 laps
-```
-
-Lap time regressed against lap-in-stint, the same least-squares machinery as
-`SaveCostTracker` and refused just as aggressively: minimum clean laps, outliers
-past 105% of the stint best dropped, sign checked, no reading past the observed
-stint length, nothing at all across a pit stop or a session change.
-
-The decision it changes is real and currently unserved: whether to extend a
-stint or take the stop. Where the fit is good *and* a learned pit loss exists,
-the second half follows for free — the stint length beyond which the pace lost
-exceeds the stop's cost, in the same seconds both are already priced in.
-
-Nobody draws honest degradation. Most tools that try use a modelled tyre curve;
-this one would use only your last dozen laps and say nothing when they don't
-say anything.
 
 ### 2.3 Projected finishing position — **M**
 
