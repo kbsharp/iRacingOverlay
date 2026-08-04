@@ -1,3 +1,4 @@
+using IRacingOverlay.Core.Formatting;
 using IRacingOverlay.Core.Session;
 using IRacingOverlay.Core.Strategy;
 using IRacingOverlay.Core.Telemetry;
@@ -49,6 +50,24 @@ public class PitExitProjectorTests
         Assert.Equal(4, result.ClassPosition);
         Assert.Equal(4, result.OverallPosition);
         Assert.Equal(30, result.PitLossSeconds);
+    }
+
+    [Fact]
+    public void CautionCost_IsNamedAsSuchOnTheReadout()
+    {
+        // Under a caution this figure roughly halves. The same widget shows the
+        // green one a few lines away, so a projection that quietly changed scale
+        // without saying why would read as a fault rather than a call.
+        var snapshot = Snapshot(Car(PlayerIdx, f2: 20), Car(1, f2: 10));
+
+        var green = PitExitProjector.Compute(snapshot, Roster(), 30);
+        var caution = PitExitProjector.Compute(snapshot, Roster(), 11, underCaution: true);
+
+        Assert.False(green.UnderCaution);
+        Assert.Equal("costs 30s", PitExitFormat.Cost(green));
+
+        Assert.True(caution.UnderCaution);
+        Assert.Equal("costs 11s under yellow", PitExitFormat.Cost(caution));
     }
 
     [Fact]

@@ -21,6 +21,11 @@ namespace IRacingOverlay.Core.Strategy;
 /// when nobody is left behind them.</param>
 /// <param name="GapToCarBehindSeconds">How far that car is behind, in seconds -
 /// the number that says whether the out-lap has to be defended.</param>
+/// <param name="UnderCaution">Whether <paramref name="PitLossSeconds"/> is the
+/// caution-flag cost rather than the green one. Carried purely so the readout can
+/// say which it spent: the same widget shows both figures within a few lines of
+/// each other, and a projection that quietly halved without saying why would read
+/// as a bug.</param>
 public readonly record struct PitExitProjection(
     int ClassPosition,
     int OverallPosition,
@@ -29,7 +34,8 @@ public readonly record struct PitExitProjection(
     string CarAheadNumber,
     double? GapToCarAheadSeconds,
     string CarBehindNumber,
-    double? GapToCarBehindSeconds)
+    double? GapToCarBehindSeconds,
+    bool UnderCaution = false)
 {
     /// <summary>No projection: not a race, no learned pit loss, or no usable gaps yet.</summary>
     public static PitExitProjection None { get; } =

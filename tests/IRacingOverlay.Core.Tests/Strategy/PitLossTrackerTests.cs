@@ -169,7 +169,7 @@ public class PitLossTrackerTests
         Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 30);
         Assert.True(tracker.IsLearned);
 
-        tracker.Update(Snapshot(sessionNum: 2, cars: OnTrack(1, f2: 10)));
+        tracker.Update(Snapshot(sessionNum: 2, flags: SessionFlags.Green, cars: OnTrack(1, f2: 10)));
 
         Assert.False(tracker.IsLearned);
         Assert.Equal(0, tracker.SampleCount);
@@ -198,11 +198,150 @@ public class PitLossTrackerTests
         Assert.Equal(40, tracker.MedianLossSeconds);
     }
 
-    private static void Stop(PitLossTracker tracker, int carIdx, double entryF2, double exitF2)
+    // ---- Caution bucket ----------------------------------------------------
+
+    [Fact]
+    public void StopsUnderCaution_AreLearnedSeparatelyFromGreenOnes()
     {
-        tracker.Update(Snapshot(OnTrack(carIdx, entryF2)));
-        tracker.Update(Snapshot(InLane(carIdx, entryF2)));
-        tracker.Update(Snapshot(OnTrack(carIdx, exitF2)));
+        // The whole point of the split: with the field gathered up behind a pace
+        // car the same trip down the lane drops you past far less road, so one
+        // median over both would be wrong in both directions.
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 28);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 29);
+        Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 30);
+
+        Stop(tracker, carIdx: 4, entryF2: 0, exitF2: 10, Caution);
+        Stop(tracker, carIdx: 5, entryF2: 0, exitF2: 11, Caution);
+        Stop(tracker, carIdx: 6, entryF2: 0, exitF2: 12, Caution);
+
+        Assert.Equal(29, tracker.MedianLossSeconds);
+        Assert.Equal(3, tracker.SampleCount);
+
+        Assert.Equal(11, tracker.CautionMedianLossSeconds);
+        Assert.Equal(3, tracker.CautionSampleCount);
+    }
+
+    [Fact]
+    public void CautionStops_DoNotPolluteTheGreenFigure()
+    {
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 29, Caution);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 29, Caution);
+        Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 29, Caution);
+
+        Assert.False(tracker.IsLearned);
+        Assert.Equal(0, tracker.SampleCount);
+    }
+
+    [Fact]
+    public void CautionBucket_WaitsForTheSameThreeSamples()
+    {
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 10, Caution);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 12, Caution);
+
+        Assert.Equal(2, tracker.CautionSampleCount);
+        Assert.False(tracker.IsCautionLearned);
+        Assert.Null(tracker.CautionMedianLossSeconds);
+    }
+
+    [Fact]
+    public void CheapCautionStops_AreKeptRatherThanFilteredAsDriveThroughs()
+    {
+        // The green floor throws out anything under five seconds as a car that
+        // never really stopped. Under a caution a three-second stop is the whole
+        // point of the feature, so the filter there is having stood in the box.
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 3, Caution);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 4, Caution);
+        Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 2, Caution);
+
+        Assert.Equal(3, tracker.CautionMedianLossSeconds);
+    }
+
+    [Fact]
+    public void CarThatOnlyDrivesThroughTheLaneUnderCaution_IsNotAStop()
+    {
+        // No time floor is available to catch this one, so the box is what tells a
+        // service stop from a car cutting through - and the sim publishes it.
+        var tracker = new PitLossTracker();
+
+        for (var carIdx = 1; carIdx <= 3; carIdx++)
+        {
+            tracker.Update(Snapshot(Caution, OnTrack(carIdx, 0)));
+            tracker.Update(Snapshot(Caution, OnPitRoad(carIdx, 0)));
+            tracker.Update(Snapshot(Caution, OnTrack(carIdx, 4)));
+        }
+
+        Assert.Equal(0, tracker.CautionSampleCount);
+    }
+
+    [Fact]
+    public void StopMeasuredAcrossAFlagChange_IsDiscarded()
+    {
+        // A caution thrown mid-stop compresses the whole field toward the car; a
+        // restart while it is in the box spreads the field back out. Either way the
+        // two ends of the measurement are taken against fields of different shapes.
+        var tracker = new PitLossTracker();
+
+        tracker.Update(Snapshot(OnTrack(1, f2: 10)));
+        tracker.Update(Snapshot(InLane(1, f2: 10)));
+        tracker.Update(Snapshot(Caution, InLane(1, f2: 20)));
+        tracker.Update(Snapshot(Caution, OnTrack(1, f2: 40)));
+
+        Assert.Equal(0, tracker.SampleCount);
+        Assert.Equal(0, tracker.CautionSampleCount);
+    }
+
+    [Fact]
+    public void LocalYellow_IsNotAFullCourseCaution()
+    {
+        // A sector yellow leaves the rest of the field at racing speed, so stopping
+        // under one costs what stopping normally costs. Only the caution bits mean
+        // the field has been gathered up.
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 28, SessionFlags.Yellow);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 29, SessionFlags.YellowWaving);
+        Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 30, SessionFlags.Yellow);
+
+        Assert.Equal(29, tracker.MedianLossSeconds);
+        Assert.Equal(0, tracker.CautionSampleCount);
+    }
+
+    [Fact]
+    public void SessionChange_ForgetsTheCautionBucketToo()
+    {
+        var tracker = new PitLossTracker();
+
+        Stop(tracker, carIdx: 1, entryF2: 0, exitF2: 10, Caution);
+        Stop(tracker, carIdx: 2, entryF2: 0, exitF2: 11, Caution);
+        Stop(tracker, carIdx: 3, entryF2: 0, exitF2: 12, Caution);
+        Assert.True(tracker.IsCautionLearned);
+
+        tracker.Update(Snapshot(sessionNum: 2, flags: SessionFlags.Green, cars: OnTrack(1, f2: 10)));
+
+        Assert.False(tracker.IsCautionLearned);
+        Assert.Equal(0, tracker.CautionSampleCount);
+    }
+
+    private const SessionFlags Caution = SessionFlags.Yellow | SessionFlags.Caution;
+
+    private static void Stop(
+        PitLossTracker tracker,
+        int carIdx,
+        double entryF2,
+        double exitF2,
+        SessionFlags flags = SessionFlags.Green)
+    {
+        tracker.Update(Snapshot(flags, OnTrack(carIdx, entryF2)));
+        tracker.Update(Snapshot(flags, InLane(carIdx, entryF2)));
+        tracker.Update(Snapshot(flags, OnTrack(carIdx, exitF2)));
     }
 
     private static CarTelemetry OnTrack(int carIdx, double f2) =>
@@ -210,6 +349,10 @@ public class PitLossTrackerTests
 
     private static CarTelemetry InLane(int carIdx, double f2) =>
         Car(carIdx, f2, CarTrackSurface.InPitStall, onPitRoad: true);
+
+    /// <summary>On pit road but never in the box - a car cutting through the lane.</summary>
+    private static CarTelemetry OnPitRoad(int carIdx, double f2) =>
+        Car(carIdx, f2, CarTrackSurface.OnTrack, onPitRoad: true);
 
     private static CarTelemetry Car(
         int carIdx, double f2, CarTrackSurface surface, bool onPitRoad) =>
@@ -228,11 +371,16 @@ public class PitLossTrackerTests
             F2TimeSeconds: (float)f2);
 
     private static TelemetrySnapshot Snapshot(params CarTelemetry[] cars) =>
-        Snapshot(sessionNum: 1, cars);
+        Snapshot(sessionNum: 1, SessionFlags.Green, cars);
 
-    private static TelemetrySnapshot Snapshot(int sessionNum, params CarTelemetry[] cars) =>
+    private static TelemetrySnapshot Snapshot(SessionFlags flags, params CarTelemetry[] cars) =>
+        Snapshot(sessionNum: 1, flags, cars);
+
+    private static TelemetrySnapshot Snapshot(
+        int sessionNum, SessionFlags flags, params CarTelemetry[] cars) =>
         new()
         {
+            Flags = flags,
             SessionTimeSeconds = 0,
             SessionNum = sessionNum,
             SessionTimeRemainSeconds = 1800,

@@ -46,8 +46,8 @@ internal static class Program
     /// rather than a separate widget - see <see cref="RenderRadarDanger"/>.
     /// </summary>
     private static readonly string[] AllTargets =
-        ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-save",
-         "fuel-multistop", "fuel-window", "fuel-stint-plan", "fuel-stint", "radar",
+        ["standings", "relative", "relative-traffic", "fuel", "fuel-pit-exit", "fuel-caution",
+         "fuel-save", "fuel-multistop", "fuel-window", "fuel-stint-plan", "fuel-stint", "radar",
          "radar-danger", "radar-unresolved", "delta", "track-map", "track-map-learning",
          "welcome", "settings", "relative-finish"];
 
@@ -342,6 +342,11 @@ internal static class Program
         if (targets.Contains("fuel-pit-exit"))
         {
             results.Add(("fuel-pit-exit", RenderFuelPitExit()));
+        }
+
+        if (targets.Contains("fuel-caution"))
+        {
+            results.Add(("fuel-caution", RenderFuelCaution()));
         }
 
         if (targets.Contains("fuel-save"))
@@ -732,6 +737,91 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "Warning: fuel-pit-exit expected a projection, got none - "
+                + "the staged stops were not learned from.");
+        }
+
+        return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+    }
+
+    /// <summary>
+    /// Renders the fuel widget with its caution-stop price showing.
+    ///
+    /// Staged the same way the pit-exit target is, and for the same reason - the
+    /// demo cycles nobody through the lane - but twice over, because this strip is
+    /// a comparison: three stops under green to learn what a stop normally costs,
+    /// then three under a full-course caution with the field gathered up, so the
+    /// saving between them is a real subtraction of two real medians.
+    ///
+    /// The final frame is left under caution, because that is the only state the
+    /// strip appears in. Everything downstream is the real tracker, pricer,
+    /// formatter and bindings.
+    /// </summary>
+    private static Window RenderFuelCaution()
+    {
+        const SessionFlags caution = SessionFlags.Yellow | SessionFlags.Caution;
+
+        var vm = new FuelViewModel(new FuelCalculator(), new LapTimeTracker(), "Demo");
+        vm.ApplySettings(new OverlaySettings());
+
+        using var source = new SimulatedTelemetrySource();
+
+        TelemetrySnapshot? latest = null;
+        source.SessionMetadataReceived += (_, m) => vm.ApplySessionMetadata(m);
+        source.TelemetryReceived += (_, s) =>
+        {
+            latest = s;
+            vm.ApplyTelemetry(s);
+        };
+        vm.SetConnectionState(true);
+        source.Start();
+
+        // The burn figures come off a lap-over-lap calculator, so the panel above
+        // the strip is placeholders without real demo laps behind it.
+        var started = DateTime.UtcNow;
+        while (!vm.HasStrategy && DateTime.UtcNow - started < WarmupCap)
+        {
+            Thread.Sleep(100);
+        }
+
+        source.Stop();
+
+        if (latest is not { } frame)
+        {
+            Console.Error.WriteLine("Warning: fuel-caution never received a demo frame.");
+            return new IRacingOverlay.App.FuelWindow { DataContext = vm };
+        }
+
+        var green = frame with { Flags = SessionFlags.Green };
+        var yellow = frame with { Flags = caution };
+        var stoppers = PitStopCarIndexes(frame);
+
+        // Green first: 29s a stop, the figure the caution one is measured against.
+        foreach (var carIdx in stoppers)
+        {
+            var before = FindF2(frame, carIdx);
+
+            vm.ApplyTelemetry(WithCar(green, carIdx, inLane: false, f2: before));
+            vm.ApplyTelemetry(WithCar(green, carIdx, inLane: true, f2: before));
+            vm.ApplyTelemetry(WithCar(green, carIdx, inLane: false, f2: before + 29));
+        }
+
+        // Then the same cars again with the pace car out, where the same trip down
+        // the lane drops them past far less road.
+        foreach (var carIdx in stoppers)
+        {
+            var before = FindF2(frame, carIdx);
+
+            vm.ApplyTelemetry(WithCar(yellow, carIdx, inLane: false, f2: before));
+            vm.ApplyTelemetry(WithCar(yellow, carIdx, inLane: true, f2: before));
+            vm.ApplyTelemetry(WithCar(yellow, carIdx, inLane: false, f2: before + 11));
+        }
+
+        vm.ApplyTelemetry(yellow);
+
+        if (!vm.HasCautionStop)
+        {
+            Console.Error.WriteLine(
+                "Warning: fuel-caution expected a caution price, got none - "
                 + "the staged stops were not learned from.");
         }
 

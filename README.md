@@ -55,7 +55,10 @@ it learns by watching the whole field stop, and it shows that cost so you can
 see what the answer assumed. Then the same arithmetic pointed at the people
 you're racing: **what a stop would cost them** — *"if #56 pits now, 29s behind
 you"* — which is what decides whether the car you're covering can undercut you
-at all. When the tank won't reach the finish it prices every way out —
+at all. And when a **full-course caution** comes out it prices the stop the
+whole race is about to make — *"pit under yellow: 11s, saves 18s · vs 29s
+green"* — both halves measured off the field, so the saving between them is
+measured too. When the tank won't reach the finish it prices every way out —
 *"saving costs 7.1s, vs 29s to pit; 0.5s/lap slower for 14 laps · splash ~24s"*
 — learning what saving costs *you* from your own laps. Along the bottom, the
 **loaded setup file**, with the panel pulsing for the first minute of Qualifying

@@ -81,4 +81,26 @@ public class SessionFlagResolverTests
     {
         Assert.Equal(expected, SessionFlagResolver.Label(state));
     }
+
+    [Theory]
+    [InlineData(SessionFlags.Caution)]
+    [InlineData(SessionFlags.CautionWaving)]
+    [InlineData(SessionFlags.Yellow | SessionFlags.Caution)]
+    public void IsFullCourseCaution_TrueOnlyForTheCautionBits(SessionFlags flags)
+    {
+        Assert.True(SessionFlagResolver.IsFullCourseCaution(flags));
+    }
+
+    [Theory]
+    [InlineData(SessionFlags.Yellow)]
+    [InlineData(SessionFlags.YellowWaving)]
+    [InlineData(SessionFlags.Green)]
+    [InlineData(SessionFlags.None)]
+    public void IsFullCourseCaution_IsNarrowerThanTheDisplayedYellow(SessionFlags flags)
+    {
+        // A sector yellow reads as YELLOW at a glance and should - but it leaves
+        // the rest of the field at racing speed, so it decides nothing about what
+        // a pit stop costs.
+        Assert.False(SessionFlagResolver.IsFullCourseCaution(flags));
+    }
 }

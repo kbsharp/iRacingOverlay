@@ -34,10 +34,15 @@ public static class RivalStopProjector
     /// <param name="pitLossSeconds">The learned cost of a stop - see
     /// <see cref="PitLossTracker"/>. Null until enough stops have been seen, which
     /// suppresses the projection rather than guessing at it.</param>
+    /// <param name="underCaution">Whether the caller passed the caution-flag cost,
+    /// so the readout can say so. Under a caution this is the half of the question
+    /// that matters most: a rival diving in now gives up far less, which is exactly
+    /// when covering them stops being optional.</param>
     public static RivalStopProjection Compute(
         TelemetrySnapshot snapshot,
         SessionMetadata? metadata,
-        double? pitLossSeconds)
+        double? pitLossSeconds,
+        bool underCaution = false)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -124,7 +129,7 @@ public static class RivalStopProjector
 
         var second = ahead is null ? null : behind;
 
-        return new RivalStopProjection(primary, second, loss);
+        return new RivalStopProjection(primary, second, loss, underCaution);
     }
 
     private static bool IsRace(TelemetrySnapshot snapshot, SessionMetadata? metadata)

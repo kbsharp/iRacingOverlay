@@ -140,9 +140,9 @@ of seconds, so it hasn't been worth adding.
   ```
 
   Targets: `standings`, `relative`, `relative-traffic`, `fuel`, `fuel-pit-exit`,
-  `fuel-save`, `fuel-multistop`, `fuel-window`, `radar`, `radar-danger`,
-  `radar-unresolved`, `delta`, `track-map`, `track-map-learning`, `welcome`,
-  `settings`.
+  `fuel-caution`, `fuel-save`, `fuel-multistop`, `fuel-window`, `fuel-stint-plan`,
+  `fuel-stint`, `radar`, `radar-danger`, `radar-unresolved`, `delta`, `track-map`,
+  `track-map-learning`, `welcome`, `settings`, `relative-finish`.
   **Rendering everything is the default** and costs barely more than rendering
   one — all the view models are fed from a single demo session, and the slow part
   is wall-clock demo laps (the fuel burn average needs ~35 s of them), not the
@@ -168,6 +168,12 @@ of seconds, so it hasn't been worth adding.
   So this target stages the missing input — it takes a warmed-up demo frame and
   replays it with three cars actually crossing in and back out of the lane. Only
   the stops are staged; the tracker, projector and bindings downstream are real.
+
+  `fuel-caution` is the same trick twice over, because the caution-stop strip is
+  a *comparison*: three staged stops under green to learn what a stop normally
+  costs, then three more with the caution flag set, so the "saves 18s" on screen
+  is a real subtraction of two real medians. The final frame is left under
+  caution, because that is the only state the strip appears in.
 
   `fuel-save` is the fuel widget with its push-or-save strip showing. The demo
   can't produce this one either, for two reasons that are both the feature

@@ -85,6 +85,20 @@ public static class SessionFlagResolver
         return SessionFlagState.None;
     }
 
+    /// <summary>
+    /// Whether a <b>full-course</b> caution is out - the whole field slowed behind
+    /// a pace car, which is the only kind of yellow that makes a pit stop cheap.
+    ///
+    /// Deliberately narrower than <see cref="Resolve"/>'s yellow, which folds the
+    /// local and waving yellows in with it because at a glance they all mean "lift".
+    /// For strategy they do not: a sector yellow leaves the rest of the field at
+    /// racing speed, so stopping under one costs exactly what stopping normally
+    /// costs. Only <see cref="SessionFlags.Caution"/> and
+    /// <see cref="SessionFlags.CautionWaving"/> say the field has been gathered up.
+    /// </summary>
+    public static bool IsFullCourseCaution(SessionFlags flags) =>
+        flags.HasFlag(SessionFlags.Caution) || flags.HasFlag(SessionFlags.CautionWaving);
+
     /// <summary>Short label for the flag, or empty when there is nothing to show.</summary>
     public static string Label(SessionFlagState state) => state switch
     {

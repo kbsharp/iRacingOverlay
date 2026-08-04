@@ -71,6 +71,11 @@ public sealed class FuelViewModel : OverlayViewModelBase
     private string _fuelSaveAlternativeText = string.Empty;
     private string _fuelSaveWorkingText = string.Empty;
 
+    private bool _hasCautionStop;
+    private string _cautionStopCostText = TelemetryFormat.Placeholder;
+    private string _cautionStopSavingText = string.Empty;
+    private string _cautionStopWorkingText = string.Empty;
+
     private bool _hasPitExit;
     private string _pitExitPositionText = TelemetryFormat.Placeholder;
     private string _pitExitLostText = string.Empty;
@@ -413,6 +418,41 @@ public sealed class FuelViewModel : OverlayViewModelBase
     }
 
     /// <summary>
+    /// Whether the caution-stop price is shown at all. False unless a full-course
+    /// caution is actually out - outside one there is no decision - and false until
+    /// stops have been seen under one. On the first caution of a race that means
+    /// silence until the lane fills, which is the honest answer: the green figure
+    /// would say a yellow stop costs about twice what it does.
+    /// </summary>
+    public bool HasCautionStop
+    {
+        get => _hasCautionStop;
+        private set => SetProperty(ref _hasCautionStop, value);
+    }
+
+    /// <summary>What a stop costs under this caution, e.g. "11s".</summary>
+    public string CautionStopCostText
+    {
+        get => _cautionStopCostText;
+        private set => SetProperty(ref _cautionStopCostText, value);
+    }
+
+    /// <summary>What stopping now saves against green, e.g. "saves 18s"; empty
+    /// until the green cost is known too.</summary>
+    public string CautionStopSavingText
+    {
+        get => _cautionStopSavingText;
+        private set => SetProperty(ref _cautionStopSavingText, value);
+    }
+
+    /// <summary>The working, e.g. "vs 29s green · 5 caution stops".</summary>
+    public string CautionStopWorkingText
+    {
+        get => _cautionStopWorkingText;
+        private set => SetProperty(ref _cautionStopWorkingText, value);
+    }
+
+    /// <summary>
     /// Whether the pit-exit projection is shown at all. False outside a race, and
     /// false until enough stops have been observed to know what the lane costs -
     /// the strip is absent rather than showing a guessed figure.
@@ -694,11 +734,32 @@ public sealed class FuelViewModel : OverlayViewModelBase
     /// <summary>
     /// The projection is pure, so it re-renders happily with the rest of the frame -
     /// only the tracker feeding it a pit loss is stateful.
+    ///
+    /// Under a full-course caution the lane costs what it costs under a caution, so
+    /// both "if you pit now" strips spend that figure when it has been learned, and
+    /// say so. The stint outlook and push-or-save above deliberately keep the green
+    /// one: those are horizon questions about a race that will go green again, not
+    /// about the next thirty seconds.
     /// </summary>
     private void RenderPitExit(TelemetrySnapshot snapshot)
     {
+        var caution = CautionStopPricer.Compute(
+            snapshot.Flags,
+            _pitLossTracker.CautionMedianLossSeconds,
+            _pitLossTracker.CautionSampleCount,
+            _pitLossTracker.MedianLossSeconds);
+
+        HasCautionStop = caution.HasPrice;
+        CautionStopCostText = CautionStopFormat.Cost(caution);
+        CautionStopSavingText = CautionStopFormat.Saving(caution);
+        CautionStopWorkingText = CautionStopFormat.Working(caution);
+
+        // Falls back to the green figure when the caution cost isn't known yet, and
+        // the flag travels with it so the readout can't claim a number it didn't use.
+        var pitLoss = caution.HasPrice ? caution.LossSeconds : _pitLossTracker.MedianLossSeconds;
+
         var projection = PitExitProjector.Compute(
-            snapshot, _metadata, _pitLossTracker.MedianLossSeconds);
+            snapshot, _metadata, pitLoss, caution.HasPrice);
 
         HasPitExit = projection.HasProjection;
         PitExitPositionText = PitExitFormat.Position(projection);
@@ -708,7 +769,7 @@ public sealed class FuelViewModel : OverlayViewModelBase
 
         // The same arithmetic pointed at the people the driver is racing.
         var rivals = RivalStopProjector.Compute(
-            snapshot, _metadata, _pitLossTracker.MedianLossSeconds);
+            snapshot, _metadata, pitLoss, caution.HasPrice);
 
         HasRivalStop = rivals.HasProjection;
         RivalStopQuestionText = RivalStopFormat.Question(rivals);

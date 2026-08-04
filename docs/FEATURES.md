@@ -984,6 +984,14 @@ that stayed out.
   half-measured stop when it reappears.
 - `F2Time` of 0 is kept, not treated as missing: that's the leader, who pits like
   everyone else. Negative means "no classified gap yet" and is ignored.
+- **Two buckets, split by the flag flying at pit entry** — green and full-course
+  caution. See [Caution stops](#caution-stop-price--corestrategycautionstoppricer)
+  below; each learns on its own and neither pollutes the other.
+- A stop measured **across a flag change** is discarded entirely. A caution thrown
+  mid-service compresses the whole field toward the stopped car; a restart while
+  it's in the box spreads the field back out. Either way the two ends of the
+  measurement are taken against fields of different shapes, and the answer belongs
+  to neither bucket.
 
 **What it deliberately doesn't do** is split the drive-through from the time
 stood still. That split needs a fuel fill rate the sim never publishes, so the
@@ -1010,7 +1018,9 @@ time-based reasoning that keeps the standings' laps-down from flickering.
   you lose. Absent when the stop costs nothing, because "▼0" is a figure to read
   and then dismiss.
 - **The pit loss spent** ("costs 29s"), whole seconds — a learned median quoted to
-  a tenth would claim a precision it doesn't have.
+  a tenth would claim a precision it doesn't have. Reads "costs 11s under yellow"
+  when the caution figure was the one available: under a caution this roughly
+  halves, and a number that changes that much without saying why reads as a fault.
 - **Who you'd land between** ("19.4s behind #63 · 33.9s clear of #33"), each gap
   with its unit and the car it's measured against. Degrades to "still leads the
   class", to just one side, or to "clear track".
@@ -1067,8 +1077,74 @@ at pit-lane speed, so adding a whole lane cost on top would count it twice.
 
 The lane cost sits on the working line rather than beside the headline: the
 caption already carries a car number, and the two together left the answer
-nowhere to be drawn. `render.ps1 fuel-pit-exit` shows it under the player's own
-projection, off the same three staged stops.
+nowhere to be drawn. It is **not** qualified with "under yellow" the way the
+player's own strip is — the line already runs to the panel's width with a second
+car on it, and adding the words trimmed the cost off the end. The qualifier is
+said once, three lines above, beside the same figure.
+`render.ps1 fuel-pit-exit` shows it under the player's own projection, off the
+same three staged stops.
+
+### Caution stop price — `Core.Strategy.CautionStopPricer`
+
+A stop under a full-course caution costs a fraction of a green-flag one, and
+taking it is the biggest single strategy swing in any race that has cautions.
+The strip appears **only while a caution is actually flying**:
+
+```
+PIT UNDER YELLOW  11s                            saves 18s
+vs 29s green · 5 caution stops
+```
+
+**Both figures are measured, so the saving between them is too.** `PitLossTracker`
+keeps two sample buckets, decided by the flag at pit entry; the strip is that
+subtraction and nothing else. No fill rate, no pace-car speed, no constant.
+
+**Only `Caution`/`CautionWaving` count** — not the plain and waving yellows that
+`SessionFlagResolver.Resolve` folds in with them. At a glance those all mean
+"lift", but for strategy they don't: a sector yellow leaves the rest of the field
+at racing speed, so stopping under one costs exactly what stopping normally does.
+`SessionFlagResolver.IsFullCourseCaution` is the narrower test.
+
+**The caution bucket filters differently.** Green discards anything under 5 s as a
+car that never really stopped; under a caution a 3 s stop is the whole point of
+the feature, so the time floor would throw out exactly the samples wanted. What
+separates a service stop from a car cutting through the lane there is that it
+**stood in its box** (`CarTrackSurface.InPitStall`), which the sim publishes
+directly. Green keeps its existing floor untouched, so nothing that already
+worked depends on the new signal.
+
+**While a caution is priced, both "if you pit now" strips spend that figure** and
+say so — otherwise the widget would claim a stop costs 29 s three lines under a
+strip saying it costs 11. The stint outlook and push-or-save above deliberately
+keep the green figure: those are horizon questions about a race that will go
+green again, not about the next thirty seconds.
+
+**When it's absent:**
+- No full-course caution flying. Outside one there is no decision, and a caution
+  price under green would be a number waiting for a use rather than a call.
+- Fewer than 3 stops seen under a caution. In practice this means **the first
+  caution of a race, until the lane fills** — the samples arrive in a bunch,
+  because a caution empties the field into the pit lane at once, but they arrive
+  after the flag. Pricing it off the green figure meanwhile would say a yellow
+  stop costs about twice what it does, so the strip stays silent instead.
+- Series without full-course cautions (most road racing) never fill the bucket at
+  all. The cost of that is zero: the strip simply never appears.
+
+**"saves 18s" is dropped** when the green cost isn't learned yet, and when the
+caution stop isn't actually cheaper — "saves -2s" is a figure to decode, and the
+cost above already says everything there is to say. The sample count travels on
+the working line because 3 stops and 12 are different degrees of confidence in
+the same number, and that's the only place to tell them apart.
+
+**The caption is amber and the figure is not.** Amber here is the flag's own
+colour — the one meaning of it a driver owns without being taught, since iRacing
+is waving it at them while they read this — and the caption is the part that says
+a caution is out. The number is a pit loss in seconds exactly like the three
+above it; colouring it apart would imply it were a different kind of quantity.
+
+`render.ps1 fuel-caution` stages three green stops and then three under caution on
+a warmed-up demo frame, so the saving on screen is a real subtraction of two real
+medians.
 
 ### Push-or-save tradeoff — `Core.Strategy` (`SaveCostTracker` + `FuelSavePlanner`)
 
@@ -2475,8 +2551,9 @@ on the content root (see the tray icon section).
 | `Settings/UnitPreferencesTests.cs` | Metric defaults, valid choices preserved, undefined enum value → metric |
 | `Formatting/UnitFormatTests.cs` | Fuel L/gal, whole-unit fuel for planned fills, temperature °C/°F, speed kph/mph conversion; placeholders; equal precision across units; agreement with `TelemetryFormat.ToKph` |
 | `Settings/LayoutGuardTests.cs` | Scale sanitizing (band + non-finite), on-screen validation across a multi-monitor virtual desktop |
-| `Strategy/PitLossTrackerTests.cs` | Learning the lane cost: both-edges-required measurement, entry taken from the last on-track frame, already-in-lane and disconnect cases ignored, median over samples, the quickest stop learned on the same three-sample threshold, implausible stops rejected, rolling window, session reset |
-| `Strategy/PitExitProjectorTests.cs` | Rejoin projection: no-loss/non-race suppression, position and places lost, empty road behind, car ahead/behind naming and gaps, class vs overall counting, lapped cars sorting by time, unclassified gaps and pace cars ignored |
+| `Strategy/PitLossTrackerTests.cs` | Learning the lane cost: both-edges-required measurement, entry taken from the last on-track frame, already-in-lane and disconnect cases ignored, median over samples, the quickest stop learned on the same three-sample threshold, implausible stops rejected, rolling window, session reset; the caution bucket kept separate from the green one, cheap caution stops kept where the green floor would reject them, a lane cut-through rejected for never reaching its box, a local yellow not counted as a caution, a stop measured across a flag change discarded |
+| `Strategy/CautionStopPricerTests.cs` | Pricing a stop under caution: the cost and the saving against green, silence under green and under a local yellow, silence while nothing has been measured under a caution, the cost still shown when the green comparison is missing, no "saves" when the caution stop isn't cheaper, singular sample wording, placeholder rather than a zero |
+| `Strategy/PitExitProjectorTests.cs` | Rejoin projection: no-loss/non-race suppression, position and places lost, empty road behind, car ahead/behind naming and gaps, class vs overall counting, lapped cars sorting by time, unclassified gaps and pace cars ignored, the caution cost named as such on the readout |
 | `Formatting/PitExitFormatTests.cs` | Projection as a sentence: position, suppressed zero-loss arrow, whole-second cost vs one-decimal gaps, class-leader and last-place degradations, clear track |
 | `Strategy/TrafficForecasterTests.cs` | Faster-class car behind and closing forecast (gap, rate, laps, sector); same-class/slower/ahead/too-far/in-pits/off-roster/player-in-pits/null-metadata all suppressed; most-imminent picked across classes; forecast without sector boundaries |
 | `Session/TrackSectorsTests.cs` | Lap fraction → 1-based sector, projected position wrapped past the line, no-boundaries/non-finite → null, single sector |
@@ -2492,7 +2569,7 @@ on the content root (see the tray icon section).
 | `Formatting/StintOutlookFormatTests.cs` | Signed trend with its unit, `worth ~n laps` and its absence, the working line with and without the pit loss it spent, placeholders for no outlook |
 | `Strategy/FinishProjectorTests.cs` | Running rivals' measured rates out to the flag: a car arriving and one that can't, a pass landing before the flag, every rival aggregated rather than the nearest, other classes and non-roster cars excluded, non-race and beyond-ten-laps suppression, too few frames to rate anyone, a pit-stop-sized jump restarting the history, session reset |
 | `Formatting/FinishFormatTests.cs` | Position and signed place-change as a sentence, `holding Pn` instead of a zero arrow, the stated basis with singular last lap, placeholders for no projection |
-| `Strategy/RivalStopProjectorTests.cs` | Pricing a rival's stop: dropping behind vs staying ahead of the player, the car ahead leading with the one behind second, nearest on each side rather than the whole class, the class leader's question turned round, other classes / unclassified gaps / pace cars / a rival already in the lane excluded, non-race and no-learned-loss suppression |
+| `Strategy/RivalStopProjectorTests.cs` | Pricing a rival's stop: dropping behind vs staying ahead of the player, the car ahead leading with the one behind second, nearest on each side rather than the whole class, the class leader's question turned round, other classes / unclassified gaps / pace cars / a rival already in the lane excluded, non-race and no-learned-loss suppression, the caution cost spent without repeating the qualifier |
 | `Formatting/RivalStopFormatTests.cs` | The question with the car in it, which side of the player they land, the working line carrying the second rival and the lane cost, tenth-under-ten precision, placeholders for no projection |
 | `Theme/ArgbTests.cs` | Colour hex parse (`#RRGGBB`/`#AARRGGBB`, optional `#`), 8-digit round-trip, malformed rejection |
 | `Theme/ColorVisionTests.cs` | Deutan/protan simulation: identity for none, greys preserved, alpha kept, luminance spanning black→white, distance metric, and the default gain/loss pair collapsing under both deficiencies |
@@ -2501,7 +2578,7 @@ on the content root (see the tray icon section).
 | `Standings/StartPositionTrackerTests.cs` | Latching each car's first-seen class position, race-sessions-only, per-car latching, late joiners, disconnect/return, session-change reset, overall-position fallback |
 | `Radar/RadarDangerTests.cs` | Grading each side 0–1: peak level-and-close, falloff past the lateral/longitudinal bounds, same-lane traffic ignored, unresolved cars graded as neighbouring-lane |
 | `Session/SessionMetadataTests.cs` | Roster/metadata defaults and lookups |
-| `Telemetry/SessionFlagResolverTests.cs` | One displayable flag from iRacing's simultaneous `SessionFlags` bits: personal flags outranking track flags, the priority order, caution bits reading as yellow, a plain green run showing nothing |
+| `Telemetry/SessionFlagResolverTests.cs` | One displayable flag from iRacing's simultaneous `SessionFlags` bits: personal flags outranking track flags, the priority order, caution bits reading as yellow, a plain green run showing nothing; `IsFullCourseCaution` narrower than the displayed yellow |
 | `Formatting/FuelStrategyFormatTests.cs` | Margin/add/save-to/stop-count rendering and placeholders |
 | `Settings/ScaleDragTests.cs` | The least-squares uniform scale from a two-axis drag, fixed-origin measurement, band clamping |
 | `Settings/SettingsLocationTests.cs` | Installed vs source-build folder selection |

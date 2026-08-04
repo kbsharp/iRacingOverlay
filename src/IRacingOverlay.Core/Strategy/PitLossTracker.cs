@@ -27,6 +27,13 @@ namespace IRacingOverlay.Core.Strategy;
 /// every part of the figure measured - and <see cref="MedianLossSeconds"/> is
 /// shown on the widget, so the driver can see the number the projection used
 /// and tell when it is wrong.
+///
+/// Samples are kept in two buckets, because a stop under a full-course caution
+/// and a stop under green are not the same measurement: with the field gathered
+/// up behind a pace car, the same trip down the lane drops you past far less
+/// road. Mixing them would leave one median that is wrong in both directions.
+/// The green figure stays <see cref="MedianLossSeconds"/>; the caution figure is
+/// <see cref="CautionMedianLossSeconds"/>, and each has to learn on its own.
 /// </summary>
 public sealed class PitLossTracker
 {
@@ -49,40 +56,45 @@ public sealed class PitLossTracker
 
     private readonly Dictionary<int, CarState> _states = [];
     private readonly List<double> _samples = [];
+    private readonly List<double> _cautionSamples = [];
     private readonly List<double> _sorted = [];
 
     private int _sessionNum = -1;
 
-    /// <summary>Stops observed and accepted so far.</summary>
+    /// <summary>Green-flag stops observed and accepted so far.</summary>
     public int SampleCount => _samples.Count;
 
-    /// <summary>True once enough stops have been seen to trust the figure.</summary>
+    /// <summary>True once enough green-flag stops have been seen to trust the figure.</summary>
     public bool IsLearned => _samples.Count >= MinSamplesToTrust;
+
+    /// <summary>Stops observed under a full-course caution.</summary>
+    public int CautionSampleCount => _cautionSamples.Count;
+
+    /// <summary>
+    /// True once enough caution stops have been seen. The same three as the green
+    /// figure, and reachable for the same reason it looked unreachable: a caution
+    /// empties the field into the pit lane at once, so the samples arrive in a
+    /// bunch or not at all.
+    /// </summary>
+    public bool IsCautionLearned => _cautionSamples.Count >= MinSamplesToTrust;
 
     /// <summary>
     /// The typical cost of a stop here, in seconds, or null until
     /// <see cref="IsLearned"/>. Median rather than mean: a single stop ruined by
     /// a slow release or a queue behind another car should not move it.
     /// </summary>
-    public double? MedianLossSeconds
-    {
-        get
-        {
-            if (!IsLearned)
-            {
-                return null;
-            }
+    public double? MedianLossSeconds => Median(_samples, IsLearned);
 
-            _sorted.Clear();
-            _sorted.AddRange(_samples);
-            _sorted.Sort();
-
-            var mid = _sorted.Count / 2;
-            return _sorted.Count % 2 == 1
-                ? _sorted[mid]
-                : (_sorted[mid - 1] + _sorted[mid]) / 2.0;
-        }
-    }
+    /// <summary>
+    /// The typical cost of a stop taken under a full-course caution, in seconds,
+    /// or null until <see cref="IsCautionLearned"/>.
+    ///
+    /// This is the biggest single swing in any race that has cautions, and it is
+    /// measured the same way everything else here is - off the field, in the same
+    /// currency, with the sample count carried to the readout so a thin one can be
+    /// seen for what it is.
+    /// </summary>
+    public double? CautionMedianLossSeconds => Median(_cautionSamples, IsCautionLearned);
 
     /// <summary>
     /// The <b>fastest</b> stop seen here, or null until <see cref="IsLearned"/>.
@@ -123,6 +135,24 @@ public sealed class PitLossTracker
     {
         _states.Clear();
         _samples.Clear();
+        _cautionSamples.Clear();
+    }
+
+    private double? Median(List<double> samples, bool learned)
+    {
+        if (!learned)
+        {
+            return null;
+        }
+
+        _sorted.Clear();
+        _sorted.AddRange(samples);
+        _sorted.Sort();
+
+        var mid = _sorted.Count / 2;
+        return _sorted.Count % 2 == 1
+            ? _sorted[mid]
+            : (_sorted[mid - 1] + _sorted[mid]) / 2.0;
     }
 
     /// <summary>
@@ -134,6 +164,13 @@ public sealed class PitLossTracker
     /// already in the lane when we started watching has no "before", and measuring
     /// from the first in-lane frame would report a fraction of the real loss - the
     /// stop would look cheap, which is the one direction the error must not go.
+    ///
+    /// The flag flying at entry decides which bucket the stop lands in, and it has
+    /// to still be flying at exit for the stop to be banked at all. A caution
+    /// thrown while a car is being serviced compresses the whole field toward it,
+    /// and a restart while it is in the box spreads the field back out again -
+    /// either way the two ends of the measurement are taken against fields of
+    /// different shapes, and the answer belongs to neither bucket.
     /// </summary>
     public void Update(TelemetrySnapshot snapshot)
     {
@@ -145,6 +182,8 @@ public sealed class PitLossTracker
             Reset();
         }
 
+        var underCaution = SessionFlagResolver.IsFullCourseCaution(snapshot.Flags);
+
         foreach (var car in snapshot.Cars)
         {
             // A disconnect mid-stop drops the car's history rather than banking a
@@ -155,16 +194,32 @@ public sealed class PitLossTracker
                 continue;
             }
 
-            var inLane = car.OnPitRoad || car.Surface == CarTrackSurface.InPitStall;
+            var inStall = car.Surface == CarTrackSurface.InPitStall;
+            var inLane = car.OnPitRoad || inStall;
             var known = _states.TryGetValue(car.CarIdx, out var state);
 
             if (inLane)
             {
                 // Entry is the last value seen *on track*: F2Time is already
                 // climbing by the first in-lane frame.
-                if (known && !state.InLane)
+                state = known && !state.InLane
+                    ? state with
+                    {
+                        InLane = true,
+                        EntryF2 = state.LastOnTrackF2,
+                        UnderCaution = underCaution,
+                        FlagHeld = true,
+                        Serviced = inStall,
+                    }
+                    : state;
+
+                if (known)
                 {
-                    _states[car.CarIdx] = state with { InLane = true, EntryF2 = state.LastOnTrackF2 };
+                    _states[car.CarIdx] = state with
+                    {
+                        Serviced = state.Serviced || inStall,
+                        FlagHeld = state.FlagHeld && underCaution == state.UnderCaution,
+                    };
                 }
 
                 continue;
@@ -172,10 +227,19 @@ public sealed class PitLossTracker
 
             if (known && state.InLane && IsUsable(state.EntryF2) && IsUsable(car.F2TimeSeconds))
             {
-                Record(car.F2TimeSeconds - state.EntryF2);
+                Record(car.F2TimeSeconds - state.EntryF2, state with
+                {
+                    FlagHeld = state.FlagHeld && underCaution == state.UnderCaution,
+                });
             }
 
-            _states[car.CarIdx] = new CarState(InLane: false, LastOnTrackF2: car.F2TimeSeconds, EntryF2: 0);
+            _states[car.CarIdx] = new CarState(
+                InLane: false,
+                LastOnTrackF2: car.F2TimeSeconds,
+                EntryF2: 0,
+                UnderCaution: false,
+                FlagHeld: true,
+                Serviced: false);
         }
     }
 
@@ -188,26 +252,65 @@ public sealed class PitLossTracker
     private static bool IsUsable(double f2Seconds) => f2Seconds >= 0;
 
     /// <summary>
-    /// Banks one stop, if it looks like a stop. The bounds are wide on purpose:
-    /// they exist to throw out drive-throughs and damage repairs, not to nudge
-    /// the figure toward what a pit stop "should" cost.
+    /// Banks one stop, if it looks like a stop, in the bucket its flag belongs to.
+    /// The bounds are wide on purpose: they exist to throw out drive-throughs and
+    /// damage repairs, not to nudge the figure toward what a pit stop "should" cost.
     /// </summary>
-    private void Record(double lossSeconds)
+    private void Record(double lossSeconds, in CarState visit)
     {
-        if (lossSeconds is < MinPlausibleLossSeconds or > MaxPlausibleLossSeconds)
+        // Measured across a flag change, so neither end means what it should.
+        if (!visit.FlagHeld || lossSeconds > MaxPlausibleLossSeconds)
         {
             return;
         }
 
-        _samples.Add(lossSeconds);
-
-        if (_samples.Count > MaxSamples)
+        if (visit.UnderCaution)
         {
-            _samples.RemoveAt(0);
+            // The green floor would throw out exactly the samples this bucket
+            // exists for: under a caution a cheap stop is the whole point, and one
+            // that costs four seconds is a real measurement rather than a car that
+            // clipped the lane. What tells a service stop from a car merely
+            // trundling through here is that it stood in its box, which the sim
+            // publishes directly - so that, not a time floor, is the filter.
+            if (lossSeconds < 0 || !visit.Serviced)
+            {
+                return;
+            }
+
+            Add(_cautionSamples, lossSeconds);
+            return;
+        }
+
+        if (lossSeconds < MinPlausibleLossSeconds)
+        {
+            return;
+        }
+
+        Add(_samples, lossSeconds);
+    }
+
+    private static void Add(List<double> samples, double lossSeconds)
+    {
+        samples.Add(lossSeconds);
+
+        if (samples.Count > MaxSamples)
+        {
+            samples.RemoveAt(0);
         }
     }
 
-    /// <summary>One car's progress through the lane. <see cref="LastOnTrackF2"/> is
-    /// carried so that entry can be taken from before the lane started inflating it.</summary>
-    private readonly record struct CarState(bool InLane, double LastOnTrackF2, double EntryF2);
+    /// <summary>
+    /// One car's progress through the lane. <see cref="LastOnTrackF2"/> is carried
+    /// so that entry can be taken from before the lane started inflating it;
+    /// <see cref="UnderCaution"/> is the flag at entry, <see cref="FlagHeld"/> goes
+    /// false if it changed before the car came back out, and
+    /// <see cref="Serviced"/> records whether the car ever stood in its box.
+    /// </summary>
+    private readonly record struct CarState(
+        bool InLane,
+        double LastOnTrackF2,
+        double EntryF2,
+        bool UnderCaution,
+        bool FlagHeld,
+        bool Serviced);
 }

@@ -44,6 +44,12 @@ public static class RivalStopFormat
             return string.Empty;
         }
 
+        // No "under yellow" qualifier here, though the projection carries the flag:
+        // this line already runs to the panel's width with a second car on it, and
+        // adding four more words trimmed the cost off the end - which is worse than
+        // not qualifying it. The player's own strip states the caution three lines
+        // above and quotes the same figure, so the qualifier is not lost, only
+        // said once where there is room for it.
         var cost = "costs them "
             + projection.PitLossSeconds.ToString("0", CultureInfo.InvariantCulture) + "s";
 

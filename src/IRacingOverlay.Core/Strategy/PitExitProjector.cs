@@ -29,10 +29,16 @@ public static class PitExitProjector
     /// <param name="pitLossSeconds">The learned cost of a stop - see
     /// <see cref="PitLossTracker"/>. Null until enough stops have been seen, which
     /// suppresses the projection rather than guessing at it.</param>
+    /// <param name="underCaution">Whether the caller passed the caution-flag cost.
+    /// An explicit flag rather than something read off <c>snapshot.Flags</c> here,
+    /// because a caution can be flying while the caution cost is still unlearned -
+    /// in which case the green figure is what was spent and the readout must not
+    /// claim otherwise.</param>
     public static PitExitProjection Compute(
         TelemetrySnapshot snapshot,
         SessionMetadata? metadata,
-        double? pitLossSeconds)
+        double? pitLossSeconds,
+        bool underCaution = false)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -122,7 +128,8 @@ public static class PitExitProjector
             CarAheadNumber: carAhead,
             GapToCarAheadSeconds: gapAhead,
             CarBehindNumber: carBehind,
-            GapToCarBehindSeconds: gapBehind);
+            GapToCarBehindSeconds: gapBehind,
+            UnderCaution: underCaution);
     }
 
     private static bool IsRace(TelemetrySnapshot snapshot, SessionMetadata? metadata)
