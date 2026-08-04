@@ -474,6 +474,62 @@
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
+            <!-- Stop under the caution: the biggest single swing in any race that
+                 has full-course yellows, and a call made in the seconds after the
+                 flag comes out rather than over a stint.
+
+                 Both figures are measured off the field the same way the green pit
+                 loss is, so the saving between them is measured too - and the
+                 working line carries the sample count, because three caution stops
+                 and twelve are different degrees of confidence in the same number
+                 and this is the only place to tell them apart.
+
+                 The one strip on this widget that is absent almost all the time,
+                 which is the point: it appears only while a caution is actually
+                 flying, so it costs no space for the rest of the race. Absent too
+                 on the first caution of a race until the lane has filled - the
+                 green figure would say a yellow stop costs about twice what it does,
+                 and silence is the honest version of that.
+
+                 The caption is amber and the figure is not. Amber here is the
+                 flag's own colour - the one meaning of it a driver owns without
+                 being taught, because iRacing is waving it at them while they read
+                 this - and the caption is the part that says a caution is out. The
+                 number is a pit loss in seconds exactly like the three above it,
+                 and colouring it apart from those would imply it were a different
+                 kind of quantity. -->
+            <StackPanel Visibility="{Binding HasCautionStop, Converter={StaticResource BoolToVis}}">
+                <Border Height="1" Background="{StaticResource Separator}" Margin="0,6,0,6" />
+
+                <DockPanel Margin="0,0,0,3">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="PIT UNDER YELLOW"
+                               VerticalAlignment="Bottom"
+                               Margin="0,0,6,1"
+                               Style="{StaticResource Caption}"
+                               Foreground="{StaticResource Warning}" />
+
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding CautionStopSavingText}"
+                               VerticalAlignment="Bottom"
+                               Margin="6,0,0,1"
+                               Style="{StaticResource Caption}" />
+
+                    <TextBlock Text="{Binding CautionStopCostText}"
+                               HorizontalAlignment="Left"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{StaticResource TextPrimary}" />
+                </DockPanel>
+
+                <TextBlock Text="{Binding CautionStopWorkingText}"
+                           FontFamily="{StaticResource FontSmall}"
+                           FontSize="11"
+                           Foreground="{StaticResource TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
             <!-- Pit-exit projection: what stopping actually costs, which is the
                  decision being made. Everything above answers "can I reach the
                  finish"; this answers "and where does that leave me".

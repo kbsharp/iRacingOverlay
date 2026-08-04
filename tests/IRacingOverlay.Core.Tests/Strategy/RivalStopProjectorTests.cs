@@ -1,3 +1,4 @@
+using IRacingOverlay.Core.Formatting;
 using IRacingOverlay.Core.Session;
 using IRacingOverlay.Core.Strategy;
 using IRacingOverlay.Core.Telemetry;
@@ -8,6 +9,21 @@ public class RivalStopProjectorTests
 {
     private const int PlayerIdx = 0;
     private const double PitLoss = 30.0;
+
+    [Fact]
+    public void UnderCaution_SpendsTheCautionCostWithoutRepeatingTheQualifier()
+    {
+        // The flag is carried, but the working line stays unqualified: it already
+        // runs to the panel's width with a second car on it, and the player's own
+        // strip three lines above says "under yellow" beside the same figure.
+        var snapshot = Snapshot(Car(PlayerIdx, f2: 50), Car(1, f2: 25));
+
+        var caution = RivalStopProjector.Compute(snapshot, Roster(), 11, underCaution: true);
+
+        Assert.True(caution.UnderCaution);
+        Assert.Equal(11, caution.PitLossSeconds);
+        Assert.Equal("costs them 11s", RivalStopFormat.Working(caution));
+    }
 
     [Fact]
     public void RivalAhead_RejoinsBehindWhenTheLaneCostsMoreThanTheirLead()

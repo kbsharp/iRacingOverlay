@@ -31,14 +31,24 @@ public static class PitExitFormat
             : string.Empty;
 
     /// <summary>
-    /// The pit loss the projection spent, e.g. "costs 29s". Shown so the driver can
-    /// see the one learned number the whole answer is scaled by - without it the
+    /// The pit loss the projection spent, e.g. "costs 29s" - or "costs 11s under
+    /// yellow" when the caution figure was the one available. Shown so the driver
+    /// can see the one learned number the whole answer is scaled by; without it the
     /// projection is unfalsifiable, which is exactly what sank the safety chip.
+    ///
+    /// The qualifier is not decoration. Under a caution this figure roughly halves,
+    /// and a number that changes that much without saying why reads as a fault.
     /// </summary>
-    public static string Cost(in PitExitProjection projection) =>
-        projection.HasProjection
-            ? "costs " + Seconds(projection.PitLossSeconds, decimals: 0) + "s"
-            : string.Empty;
+    public static string Cost(in PitExitProjection projection)
+    {
+        if (!projection.HasProjection)
+        {
+            return string.Empty;
+        }
+
+        var cost = "costs " + Seconds(projection.PitLossSeconds, decimals: 0) + "s";
+        return projection.UnderCaution ? cost + " under yellow" : cost;
+    }
 
     /// <summary>
     /// Who the driver would land between, as a sentence:

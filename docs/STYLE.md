@@ -148,9 +148,19 @@ They don't collide because they're never the same object:
 > **Amber as a full-row wash with a glow means *you*. Amber as a 16px chip
 > means *attention*. Nothing else may be amber.**
 
-That rule holds everywhere today with exactly one exception — the pit-exit
-strip's places-lost `▼6`, which is amber and is neither a wash nor a chip. See
-move 3.
+That rule holds everywhere today with two exceptions, both on the fuel widget's
+strategy strips and both for move 3 to settle:
+
+- The pit-exit strip's places-lost `▼6` — amber, and neither a wash nor a chip.
+- The caution-stop strip's `PIT UNDER YELLOW` caption. This one has the
+  strongest claim to the hue in the app: amber there is **the flag's own
+  colour**, and iRacing is waving it at the driver while they read the line.
+  It's the one meaning of amber nobody has to be taught. The strip's *figure*
+  is deliberately left `TextPrimary` — it's a pit loss in seconds exactly like
+  the three above it, and colouring it apart would imply a different kind of
+  quantity. So the caption is the only new amber, and it argues that when move
+  3 sorts the families out, "a flag is flying" should be the meaning amber
+  keeps rather than one it sheds.
 
 ### Adding a colour — the checklist
 
@@ -361,6 +371,16 @@ carry the "this isn't an alarm" intent with **size and weight** instead —
 which is where tone belongs. That leaves amber meaning exactly two things,
 distinguished by object (wash-with-glow = you, chip = attention), which is a
 rule that can be stated in one line and checked.
+
+**Then decide what to do with the caution caption.** `PIT UNDER YELLOW` is
+amber and is a caption, not a chip or a wash, so it breaks the same rule the
+`▼n` does — but on the strongest possible grounds, since amber there *is* the
+flag being waved. Two ways out, both defensible: widen the rule to three
+objects ("a caption in the flag's colour means that flag is out"), or make it a
+chip like the session/`PIT`/`DAMP` badges and let the existing rule cover it.
+Settle it with a render of the fuel widget, not in prose — the caption sits
+directly above two uncoloured strategy captions, and whether a chip there reads
+as emphasis or as clutter is a thing to look at.
 
 **Risk.** Low. It is one brush reference and a render.
 

@@ -30,10 +30,14 @@ public readonly record struct RivalStop(
 /// rather than a list: two is a call, twelve is a spreadsheet.</param>
 /// <param name="PitLossSeconds">The learned cost of a stop the answer was built
 /// on, shown so the driver can see what it assumed.</param>
+/// <param name="UnderCaution">Whether that cost is the caution-flag one - stated
+/// on the readout for the same reason the player's own strip states it, since the
+/// two are drawn a few lines apart and must not disagree.</param>
 public readonly record struct RivalStopProjection(
     RivalStop Nearest,
     RivalStop? Second,
-    double PitLossSeconds)
+    double PitLossSeconds,
+    bool UnderCaution = false)
 {
     /// <summary>No projection: not a race, no learned pit loss, or nobody in class
     /// with a classified gap to measure against.</summary>

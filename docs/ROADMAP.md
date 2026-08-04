@@ -47,25 +47,28 @@ item.
 The six widgets are close to finished. The thing that makes this a product
 rather than a nicer irDashies is the **strategy layer** — the calls a race
 engineer makes on the radio, drawn continuously, each one showing the
-measurement it used so you can tell when it's wrong. Nine of those calls exist
-(pit-exit projection, push-or-save, traffic meeting point, the pit window, the
-stint plan, the stint outlook, the projected finish, the rivals' stops and the
-splash-and-dash). One is left — the under-yellow stop — and it is gated on
-whether real races produce enough samples to answer it honestly.
+measurement it used so you can tell when it's wrong. **All ten of those calls
+now exist**: pit-exit projection, push-or-save, traffic meeting point, the pit
+window, the stint plan, the stint outlook, the projected finish, the rivals'
+stops, the splash-and-dash and the stop under caution.
 
-Everything in Phase 1 exists so that Phase 2 can be sold to a stranger.
-Everything after is the difference between a good tool and one people
-recommend.
+Phase 1 exists so that the strategy layer can be sold to a stranger. Everything
+after is the difference between a good tool and one people recommend.
 
 ## The plan at a glance
 
 | Phase | Goal | Shipping as |
 |---|---|---|
 | **1 — Make it a product** | A stranger can install and pay for this without an act of faith | `0.12` → `1.0` |
-| **2 — Finish the race engineer** | The strategy layer answers the whole pit-stop question, not a third of it | `1.1` → `1.3` |
+| ~~**2 — Finish the race engineer**~~ | ~~The strategy layer answers the whole pit-stop question~~ | **done** |
 | **3 — Don't crash** | The two worst incident types get a visual warning | `1.4` |
 | **4 — Racecraft** | Where you're losing the lap, in the sim's own sectors | `1.5` |
 | **5 — After 1.0** | Weather trend, layout tooling, the long tail | — |
+
+Phase 2 is complete — the strategy layer is
+[in FEATURES.md](FEATURES.md#pit-exit-projection--corestrategy-pitlosstracker--pitexitprojector),
+and why it is shaped the way it is is [in DECISIONS.md](DECISIONS.md). Phase 1
+remains the gate on charging for it.
 
 The **styling and colour track** runs alongside all of them; see
 [the styling track](#the-styling-and-colour-track) and [STYLE.md](STYLE.md).
@@ -171,30 +174,6 @@ user being able to describe what happened. A *Copy diagnostics* button in
 Settings → General that puts version, install kind, sim-connected state, which
 SDK variables came back absent, the active track/car, and the tail of
 `update.log` on the clipboard turns a three-day issue thread into one message.
-
----
-
-## Phase 2 — Finish the race engineer
-
-**This is the reason to pay.** Everything here is measured or published
-arithmetic, all of it in laps and seconds, and none of it is drawn by any
-overlay on the market.
-
-Five of the six have shipped — the stint plan, the stint outlook, the projected
-finish, the rivals' stops and the splash-and-dash, all in
-[FEATURES.md](FEATURES.md). One is left, and it is gated on data rather than on
-engineering.
-
-### 2.6 Pit cost under a caution — **research first**
-
-A stop under yellow costs a fraction of a green-flag stop, and taking it is the
-single biggest strategy swing in any race that has full-course cautions. The
-flag state is published; `PitLossTracker` would simply need to bucket its
-samples by the flag that was flying.
-
-The open question is sample scarcity — most sessions produce no cautious stops
-at all, and a median of two is not a median. Answer it against real race data
-before building; see [Research first](#research-first).
 
 ---
 
@@ -333,9 +312,6 @@ feature at all — so the research comes before the build.
   strip to say so. Answer it in a real wet session, not by reasoning.
   ([iRacing weather](https://www.iracing.com/weather/),
   [SDK docs](https://sajax.github.io/irsdkdocs/yaml/weekendinfo.html).)
-- **Pit cost under caution (2.6).** How many sessions actually produce enough
-  under-yellow stops for a median? If the answer is "one in ten races", the
-  feature is a single sample and a lie. Check against real race data first.
 - **Manufacturer badge on the relative.** It ships on the standings and moving
   it looks like half an hour of markup. Two things say otherwise. **(1)** An
   unrecognised car resolves to `Unknown` and the cell collapses; on a long
@@ -374,6 +350,13 @@ Each one is a small change gated on someone actually driving.
   centreline. Does a real circuit come out recognisable, or does a wide moment
   leave a corner shaped wrong until it's driven again? And is 208 px enough to
   place a rival on a long track like Spa?
+- **Caution stop price** — the one question the build couldn't settle. Measuring
+  off the whole field means a caution fills the bucket in a bunch rather than one
+  stop a race, which is what made the feature buildable — but the *timing* is
+  what matters and only a real caution shows it. Does the third sample land while
+  the pit lane is still worth diving into, or after the moment has gone? If it's
+  consistently late, the threshold (3, shared with the green figure) is the dial
+  to turn, not the maths.
 - **Push-or-save strip** — does a driver's natural burn variation reach the 6%
   spread the fit requires often enough for the strip to appear when it's
   wanted? If it usually needs you to have *already* been saving, the thresholds
