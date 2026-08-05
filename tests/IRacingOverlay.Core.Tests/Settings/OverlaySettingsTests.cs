@@ -123,29 +123,18 @@ public class OverlaySettingsTests
         Assert.True(OverlaySettingsSerializer.Deserialize(json).ShowManufacturerBadges);
     }
 
-    // The catch/defend column is staged the same way: the maths is sound but the
-    // readout has to be explained before it reads, so it's opt-in until it doesn't.
-
+    /// <summary>The retired catch/defend column left a <c>showPaceTrend</c> key in
+    /// every settings file written before it was deleted. A key with no property
+    /// behind it must be skipped, not throw the whole file away - the same
+    /// forgiveness that lets a settings file survive a version going the other
+    /// way.</summary>
     [Fact]
-    public void ShowPaceTrend_DefaultsToOff()
-        => Assert.False(new OverlaySettings().ShowPaceTrend);
-
-    /// <summary>The column shipped on by default once. Anyone carrying a settings file
-    /// from that build must come back to the new default, not keep the old column.</summary>
-    [Fact]
-    public void ShowPaceTrend_AbsentFromExistingFile_StaysOff()
+    public void RetiredKey_InExistingFile_IsIgnoredAndTheRestSurvives()
     {
-        var restored = OverlaySettingsSerializer.Deserialize("""{ "scale": 1.0 }""");
+        var restored = OverlaySettingsSerializer.Deserialize(
+            """{ "scale": 1.25, "showPaceTrend": true }""");
 
-        Assert.False(restored.ShowPaceTrend);
-    }
-
-    [Fact]
-    public void ShowPaceTrend_SwitchedOn_RoundTrips()
-    {
-        var json = OverlaySettingsSerializer.Serialize(new OverlaySettings { ShowPaceTrend = true });
-
-        Assert.True(OverlaySettingsSerializer.Deserialize(json).ShowPaceTrend);
+        Assert.Equal(1.25, restored.Scale);
     }
 
     // The rating chips are a subtractive toggle: on by default (part of the field

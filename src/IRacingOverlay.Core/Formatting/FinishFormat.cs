@@ -7,7 +7,7 @@ namespace IRacingOverlay.Core.Formatting;
 /// Display strings for the projected finishing position.
 ///
 /// A bare <c>P8</c> among the relative's rows would be one more number to decode -
-/// the failure that switched the catch/defend column off - so the strip is written
+/// the failure that got the catch/defend column deleted - so the strip is written
 /// as a sentence: the position carries a label, the change says what it is a
 /// change <i>from</i>, and the assumption behind the whole thing is stated on the
 /// same line rather than left for the driver to infer.

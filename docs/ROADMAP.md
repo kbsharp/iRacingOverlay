@@ -142,11 +142,12 @@ This is the customization axis that fits the product — it removes a decision
 rather than adding a control matrix. Column pickers remain out
 ([DECISIONS.md](DECISIONS.md#the-default-is-the-product--no-column-pickers-no-layout-editor)).
 
-### 1.6 Retire both `EXPERIMENTAL` chips — **S, principled**
+### 1.6 Retire the last `EXPERIMENTAL` chip — **S, principled**
 
-A paid 1.0 should not ship a settings window with two amber "this bit isn't
-finished" labels. Rule 3 says a toggle is a staging area, so each one now gets
-resolved:
+A paid 1.0 should not ship a settings window with an amber "this bit isn't
+finished" label. The catch/defend trend's chip is gone — the column was
+[deleted](DECISIONS.md#catchdefend-pace-trend--built-then-deleted), because the
+projected-finish strip already says the thing it was reaching for. One left:
 
 - **Manufacturer badges.** The mark set is *not* actually incomplete — the four
   fallbacks (Dallara, Ligier, Radical, Ruf) are wordmark logos whose
@@ -156,16 +157,6 @@ resolved:
   **Recommendation: keep, untag, stay opt-in** — it costs nothing when off and
   it genuinely helps in GT3 fields. Decide with the relative-widget question
   under [Research first](#research-first).
-- **Catch/defend pace trend.** Its maths now has a legible home: the projected
-  finish strip
-  ([FEATURES.md](FEATURES.md#projected-finish--corestrategyfinishprojector))
-  aggregates exactly this rate into a position, and needs no teaching. So the
-  question left for the *row column* is narrower than it was — either it carries
-  a unit (`-0.4s/lap`) and loses the tag, or it goes and the strip plus the
-  countdown carry the meaning between them. **Recommendation: delete the
-  column.** The strip says the thing it was reaching for, and a per-row rate
-  next to an aggregate of the same rates is the same number twice. Either way
-  the chip goes.
 
 ### 1.7 Diagnostics you can hand over — **S**
 
@@ -198,8 +189,8 @@ speed only indirectly. Study before designing.
 
 A car crawling back to the pits, or stationary at the exit of a blind corner,
 is the other pile-up. The threshold has to be a **closing speed**, not a gap —
-and that is the part that needs establishing first. `PaceTrendTracker`'s rate
-is a 45-second least-squares slope in seconds-per-lap, deliberately slow so it
+and that is the part that needs establishing first. `FinishProjector`'s rate is
+a 60-second least-squares slope in seconds-per-lap, deliberately slow so it
 can't flicker; a car that has just parked needs the opposite instrument. Either
 a much shorter window with a much higher bar, or a different derivation
 entirely.

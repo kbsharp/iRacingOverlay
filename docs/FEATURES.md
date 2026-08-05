@@ -280,9 +280,8 @@ both `RelativeCalculator.Compute` and `RelativeViewModel`). Rows are updated
 in place each frame rather than rebuilt, so the list is allocation-free and
 the layout doesn't jump. Each row shows: race position, a class-colour bar,
 car number, driver name, a license badge and iRating badge, a PIT badge when
-the car is on pit road or in a pit stall, an optional
-[catch/defend trend](#catchdefend-pace-trend--corerelativepacetrendtracker)
-(off by default), and a signed time delta (`+n.n` / `-n.n`). Zebra striping is fixed per slot
+the car is on pit road or in a pit stall, and a signed time delta
+(`+n.n` / `-n.n`). Zebra striping is fixed per slot
 (`RelativeRowViewModel.IsAltRow`) so it stays stable as rows update in place.
 Below the rows, a
 [multiclass traffic forecast](#multiclass-traffic-forecast--corestrategytrafficforecaster)
@@ -346,87 +345,6 @@ side of the line from the player; `RelativeCalculator.ComputeDelta` detects a
 the roster's `ClassEstLapTimeSeconds` when available, else a 120s fallback
 (`FallbackLapTimeSeconds`).
 
-### Catch/defend pace trend — `Core.Relative.PaceTrendTracker`
-
-> **Off by default, opt-in** (`OverlaySettings.ShowPaceTrend`, settings window,
-> marked EXPERIMENTAL). The calculation below is sound and unchanged; the
-> *column* was switched off because it doesn't say what it is. On the row it's a
-> bare `▲ 0.2` with no unit and no referent — never "seconds per lap", never per
-> lap toward what — sitting between an iRating badge and a delta that are also
-> small numbers. It has to be explained before it reads, which is the test the
-> removed safety chip failed in a louder way. Staged rather than deleted because
-> the fix is presentational, not conceptual —
-> [DECISIONS.md](DECISIONS.md#catchdefend-pace-trend--off-by-default-pending-a-legible-form)
-> has the history and
-> [ROADMAP.md § 2.4](ROADMAP.md#24-projected-finishing-position--m) has the
-> plan: the same rate calculation drives a projected finishing position, which
-> needs no teaching, and the row column then either carries a unit or goes.
-> When off, the column collapses to zero width and the name column reclaims
-> the space.
-
-A delta says where someone is; the trend says where they will be. Each
-non-player row carries a compact forecast to the left of the delta:
-
-| Element | Meaning |
-|---|---|
-| `▼` / `▲` | The gap is shrinking / growing |
-| `0.4` | How fast, in **seconds per lap** (unsigned; the arrow carries the sign) |
-| `3L` | Laps until the gap runs out — only when it's closing *and* lands before the flag |
-
-**Rate:** a **least-squares slope** of gap magnitude against session time over
-a rolling 45s window (`WindowSeconds`), multiplied by the class lap time to
-give seconds per lap. It is deliberately not a two-frame difference: deltas
-jitter by tenths corner to corner (traffic, a lift, `EstTime` granularity), and
-a two-point rate reads "closing 4s/lap" one frame and "pulling away" the next.
-`RateSecondsPerLap` is signed so **positive means closing**, which is the
-direction a driver cares about.
-
-**Reported only when the window earns it:** at least 6 samples
-(`MinSamples`) spanning at least 12s (`MinSpanSeconds`). A guess from three
-frames is worse than no number.
-
-**Noise floor:** under 0.05 s/lap (`HoldingThresholdPerLap`) the gap is
-`Holding` and nothing is drawn — that's inside the range a driver can't act on.
-
-**Laps to contact:** `gap ÷ closing rate`, floored to a whole lap (a promised
-6 that turns out to be 5 is a worse promise than one that turns out to be 7),
-and suppressed beyond 40 laps (`MaxLapsToContact`) where it is arithmetic
-rather than a forecast. `ArrivesBeforeFlag` compares it against
-`FuelStrategyCalculator.EstimateRaceLapsRemaining` — the same estimate the fuel
-widget uses, so it works for timed races as well as lap-limited ones. A battle
-that misses the flag shows **no lap count and no colour**: it isn't a decision.
-
-**Colour** (`PaceTrendFormat.Tone`) reports what the trend means for the
-player, independently of the arrow's gap direction:
-- **Green** (`Gain`) — you're catching a car ahead, and you get there in time.
-- **Amber** (`Threat`) — a car behind is catching you, and they get there in time.
-- **Muted grey** — everything else. Only a battle that actually lands earns a
-  hue, so the one row worth looking at is the one that lights up.
-
-The laps figure stays muted even on a coloured row: the rate is the signal,
-the countdown is the detail. The whole group sits **left** of the delta so the
-eye still lands on the delta first — where they are now outranks where they'll be.
-
-**History is discarded on discontinuity**, never regressed across:
-- Either car entering the pits (the gap is then running away at pit-lane speed).
-- A single-frame gap jump over 3s (`DiscontinuitySeconds`) — a tow, a reset,
-  an off.
-- Session time running backwards (session restart, replay scrub), or the
-  session number changing.
-- A car dropping out of the relative for longer than the window (pruned, so it
-  doesn't reappear laps later with a rate regressed across the absence).
-
-A frame replayed at the same session time (a settings change re-renders the
-last snapshot) is ignored rather than double-weighted.
-
-**Known limitations:**
-- The rate is pace-only in aggregate — it can't tell a genuinely faster car
-  from one that just had a clean lap through traffic. Over a 45s window that
-  mostly averages out, but a single big traffic loss will briefly read as
-  "closing".
-- Both cars are assumed to keep their current pace. A forecast doesn't know
-  about the pit stop either of you is about to make.
-
 **Lapped/lapping colour coding:** `RelativeCalculator.Classify` compares
 total race progress (`lap + lapDistPct`) between the two cars; >0.5 laps
 ahead is coloured red (lap-ahead — they're lapping the player), >0.5 behind
@@ -476,7 +394,7 @@ as the [pit-exit projection](#pit-exit-projection--corestrategy-pitlosstracker--
   the same way the rows do). A real separation, not a model.
 - **The closing rate** is the difference between the two classes' estimated lap
   times (`RosterDriver.ClassEstLapTimeSeconds`) — the sim's own per-class pace.
-  A same-class car is the [catch/defend trend](#catchdefend-pace-trend--corerelativepacetrendtracker)'s
+  A same-class car is the [projected finish](#projected-finish--corestrategyfinishprojector)'s
   job and never appears here; a slower class isn't a threat and is dropped
   (`MinClosingSecondsPerLap` = 0.3 s/lap).
 - **The meeting point** is where the player will be after that many laps
@@ -515,9 +433,9 @@ AT THE FLAG  P4  ▼1 from here                over 6 laps at current pace
 ```
 
 **This is the catch/defend maths, in the form that works.** The per-row version
-was built, tested and switched off because `▲ 0.2` beside a driver's name is a
+was built, tested and deleted because `▲ 0.2` beside a driver's name is a
 rate nobody can read without being taught it
-([DECISIONS.md](DECISIONS.md#catchdefend-pace-trend--off-by-default-pending-a-legible-form)).
+([DECISIONS.md](DECISIONS.md#catchdefend-pace-trend--built-then-deleted)).
 The maths was never the problem. Aggregated over the class it produces a
 position and a count of places — two things every driver already owns.
 
@@ -1912,14 +1830,13 @@ makes these numbers choosable.
 |---|---|
 | **Widgets** | Per widget: on/off, a scale override (the presets, plus whatever a corner drag has landed on), and click-through. |
 | **Units** | Fuel litres/gallons, temperature °C/°F, speed km/h / mph. |
-| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges and the relative's catch/defend trend column (both experimental, off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
+| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges (experimental, off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
 | **Hotkeys** | One recorder row per action: show/hide all overlays, or any single widget. See [Global hotkeys](#global-hotkeys--serviceshotkeyservice--controlshotkeyrecorder--corehotkeys). |
 | **General** | Start with Windows; only show widgets while iRacing is running; **Reset widget positions and sizes**. |
 
 - **An amber `EXPERIMENTAL` chip** marks a setting that's off by default because
   the feature behind it is incomplete rather than merely optional — currently the
-  manufacturer badges (an incomplete mark set) and the catch/defend trend column
-  (a readout that has to be explained before it reads). The hint line under it
+  manufacturer badges (an incomplete mark set). The hint line under it
   must say *what* is unfinished, so the tag is information rather than a warning
   label. The chip is only honest while the gap is **fixable**: a toggle is a
   staging area, not somewhere to park a feature that can never be finished —
@@ -1993,8 +1910,8 @@ state.
 - The scale dropdown offers the seven presets plus whatever a corner drag has
   landed on — free resizing lives on the widget itself, not here (see
   [Drag-to-resize](#drag-to-resize--controlswidgetresizegrip--coresettingsscaledrag)).
-- Two settings still carry an `EXPERIMENTAL` chip (manufacturer badges, the
-  catch/defend trend column). Both are queued for resolution before 1.0 —
+- One setting still carries an `EXPERIMENTAL` chip (manufacturer badges), queued
+  for resolution before 1.0 —
   [ROADMAP.md § 1.6](ROADMAP.md#16-retire-both-experimental-chips--s-principled).
 - The window has no automated tests — it's WPF glue (see Test coverage). The model
   underneath it (`OverlaySettings`, `WidgetTuning`, `UnitPreferences`,
@@ -2522,7 +2439,6 @@ on the content root (see the tray icon section).
 | `Fuel/FuelGaugeCalculatorTests.cs` | Tank-gauge fill/tick fractions, missing capacity, clamping, the clears-tick boundary |
 | `Fuel/LapTimeTrackerTests.cs` | Rolling lap-time average, jump/reset handling |
 | `Relative/RelativeCalculatorTests.cs` | Row ordering, start/finish wrap correction, lap-ahead/behind classification, roster filtering, pit flagging, license tier and class colour propagation |
-| `Relative/PaceTrendTrackerTests.cs` | Closing/pulling/holding classification, sample and span minimums, noise floor, laps-to-contact projection, before-the-flag arrival, discontinuity + pit + session resets, replayed-frame handling |
 | `Standings/StandingsCalculatorTests.cs` | Class grouping/ordering, within-class ordering, class-leader gaps + interval, time-based laps-down (+ lap-count fallback), last-lap delta, per-class SoF, best/last nulls, session-fastest flag, per-class truncation keeping the player, no-metadata fallback, filtering |
 | `Standings/StrengthOfFieldTests.cs` | SoF formula (uniform field, empty, non-positive filtering, sub-mean weighting) |
 | `Rating/IRatingCalculatorTests.cs` | Elo model: even-field win/loss symmetry, expected-finish ≈ zero change, zero-sum across the field, stronger-field win pays more, underdog vs favourite, pairwise probabilities summing to every pairing once, small-field and out-of-range guards |
@@ -2531,7 +2447,6 @@ on the content root (see the tray icon section).
 | `Onboarding/FirstRunTrackerTests.cs` | The welcome card's one showing: in the pits only, nothing once the driver has gone out (and nothing at a later stop), already-seen never shows, the auto-dismiss boundary, frame gaps and rewound session time not counted as reading time, suspend/resume, dismiss |
 | `Formatting/SessionFormatTests.cs` | Time/IRating/delta/wetness/temperature formatting |
 | `Formatting/TelemetryFormatTests.cs` | Gear, kph conversion, liters/laps placeholders |
-| `Formatting/PaceTrendFormatTests.cs` | Gap-direction arrow, unsigned rate, laps-to-contact rounding and suppression, gain/threat/neutral tone |
 | `Formatting/RatingFormatTests.cs` | License tier parsing, projected-change trend + magnitude, CarClassColor normalisation (decimal-packed and hex forms) |
 | `Formatting/SetupFormatTests.cs` | Setup file name display formatting |
 | `Formatting/RadarFormatTests.cs` | CarLeftRight classification into the four proximity booleans (radar fallback) |

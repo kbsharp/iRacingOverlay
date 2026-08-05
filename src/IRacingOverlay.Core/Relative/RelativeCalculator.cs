@@ -83,9 +83,9 @@ public static class RelativeCalculator
     }
 
     /// <summary>
-    /// The player's class lap time, or a neutral fallback. Shared with
-    /// <see cref="PaceTrendTracker"/>, which converts gap rates into the
-    /// per-lap units this widget already speaks in.
+    /// The player's class lap time, or a neutral fallback. Shared with the
+    /// strategy projectors, which convert gap rates into the per-lap units
+    /// this widget already speaks in.
     /// </summary>
     public static double ResolveLapTimeSeconds(SessionMetadata? metadata, int playerCarIdx)
     {

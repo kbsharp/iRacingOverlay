@@ -8,7 +8,7 @@ namespace IRacingOverlay.Core.Formatting;
 ///
 /// The headline is the *total* cost of saving, not the per-lap rate, because the
 /// total is the figure that compares with a pit stop - and a bare rate with
-/// nothing to compare it to is exactly what switched the catch/defend column off.
+/// nothing to compare it to is exactly what got the catch/defend column deleted.
 /// The rate still appears, on the working line underneath, where it says what it
 /// is a rate of and over how many laps.
 /// </summary>
