@@ -698,21 +698,10 @@
                                    Text="{Binding StandingsMaxPerClass}" />
                     </Grid>
 
-                    <CheckBox IsChecked="{Binding ShowManufacturerBadges}" Margin="0,8,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Manufacturer badges in the standings" VerticalAlignment="Center" />
-                            <Border Background="{StaticResource Warning}" Opacity="0.85"
-                                    CornerRadius="2" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="EXPERIMENTAL"
-                                           FontFamily="{StaticResource FontSmall}"
-                                           FontSize="9"
-                                           FontWeight="Bold"
-                                           Foreground="#101010" />
-                            </Border>
-                        </StackPanel>
-                    </CheckBox>
+                    <CheckBox Content="Manufacturer badges in the standings"
+                              IsChecked="{Binding ShowManufacturerBadges}" Margin="0,8,0,0" />
                     <TextBlock Style="{StaticResource Hint}"
-                               Text="Adds a car-maker column to the standings. Off by default: only some makes have a logo, so the rest fall back to a short text abbreviation (DAL, LIG, RAD, RUF) and the column reads as a mix." />
+                               Text="Adds a car-maker column to the standings, which tells a GT3 field apart at a glance. Off by default because it identifies rather than decides - it costs a column and changes no call you make. Four makes are wordmarks and show as a short abbreviation (DAL, LIG, RAD, RUF); that's how they're meant to read, not a gap." />
 
                     <CheckBox Content="Driver licence and iRating chips"
                               IsChecked="{Binding ShowRatingChips}" Margin="0,8,0,0" />

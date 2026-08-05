@@ -100,8 +100,8 @@ public class OverlaySettingsTests
         Assert.False(OverlaySettingsSerializer.Deserialize(json).ShowSetupReminder);
     }
 
-    // The manufacturer badges are the other way round: opt-in while the mark set
-    // is incomplete, so an existing settings file must not switch them on.
+    // The manufacturer badges are the other way round: opt-in because they identify
+    // rather than decide, so an existing settings file must not switch them on.
 
     [Fact]
     public void ShowManufacturerBadges_DefaultsToOff()

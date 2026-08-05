@@ -142,23 +142,7 @@ This is the customization axis that fits the product — it removes a decision
 rather than adding a control matrix. Column pickers remain out
 ([DECISIONS.md](DECISIONS.md#the-default-is-the-product--no-column-pickers-no-layout-editor)).
 
-### 1.6 Retire the last `EXPERIMENTAL` chip — **S, principled**
-
-A paid 1.0 should not ship a settings window with an amber "this bit isn't
-finished" label. The catch/defend trend's chip is gone — the column was
-[deleted](DECISIONS.md#catchdefend-pace-trend--built-then-deleted), because the
-projected-finish strip already says the thing it was reaching for. One left:
-
-- **Manufacturer badges.** The mark set is *not* actually incomplete — the four
-  fallbacks (Dallara, Ligier, Radical, Ruf) are wordmark logos whose
-  abbreviation is the intended final rendering, which the docs already say. So
-  the honest options are: drop the EXPERIMENTAL tag and leave it opt-in on its
-  merits, or delete it as an identification aid rather than a decision aid.
-  **Recommendation: keep, untag, stay opt-in** — it costs nothing when off and
-  it genuinely helps in GT3 fields. Decide with the relative-widget question
-  under [Research first](#research-first).
-
-### 1.7 Diagnostics you can hand over — **S**
+### 1.6 Diagnostics you can hand over — **S**
 
 The app collects no telemetry on purpose, so support depends entirely on the
 user being able to describe what happened. A *Copy diagnostics* button in
