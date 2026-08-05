@@ -19,9 +19,6 @@ namespace IRacingOverlay.App.ViewModels;
 /// </summary>
 public sealed class RelativeRowViewModel : ObservableObject
 {
-    /// <summary>Width the trend column takes when it's switched on.</summary>
-    private const double TrendColumnPixels = 52;
-
     /// <summary>Widths the licence and iRating columns take when the chips are on;
     /// they match the fixed column widths in RelativeWindow.xaml.</summary>
     private const double LicenseColumnPixels = 44;
@@ -43,11 +40,6 @@ public sealed class RelativeRowViewModel : ObservableObject
     private Brush _classColorBrush = FallbackClassBrush;
     private string _deltaText = string.Empty;
     private LapDifference _lapDifference;
-    private string _trendArrow = string.Empty;
-    private string _trendRateText = string.Empty;
-    private string _trendLapsText = string.Empty;
-    private PaceTrendTone _trendTone;
-    private bool _showPaceTrend = new OverlaySettings().ShowPaceTrend;
     private bool _showRatingChips = new OverlaySettings().ShowRatingChips;
 
     public bool IsVisible
@@ -138,54 +130,6 @@ public sealed class RelativeRowViewModel : ObservableObject
         private set => SetProperty(ref _lapDifference, value);
     }
 
-    /// <summary>Which way the gap is moving: "▼" shrinking, "▲" growing.</summary>
-    public string TrendArrow
-    {
-        get => _trendArrow;
-        private set => SetProperty(ref _trendArrow, value);
-    }
-
-    /// <summary>How fast, in seconds per lap; <see cref="TrendArrow"/> carries the sign.</summary>
-    public string TrendRateText
-    {
-        get => _trendRateText;
-        private set => SetProperty(ref _trendRateText, value);
-    }
-
-    /// <summary>Laps until the battle arrives, shown only when it arrives before the flag.</summary>
-    public string TrendLapsText
-    {
-        get => _trendLapsText;
-        private set => SetProperty(ref _trendLapsText, value);
-    }
-
-    /// <summary>Drives the trend's colour: a catch you make, a catch made on you, or neither.</summary>
-    public PaceTrendTone TrendTone
-    {
-        get => _trendTone;
-        private set => SetProperty(ref _trendTone, value);
-    }
-
-    /// <summary>Whether this row carries the catch/defend column at all. Off by
-    /// default - see <see cref="OverlaySettings.ShowPaceTrend"/>.</summary>
-    public bool ShowPaceTrend
-    {
-        get => _showPaceTrend;
-        set
-        {
-            if (SetProperty(ref _showPaceTrend, value))
-            {
-                OnPropertyChanged(nameof(TrendColumnWidth));
-            }
-        }
-    }
-
-    /// <summary>The trend column's width, so switching it off reclaims the space
-    /// for the name rather than leaving a gap. Bound by the row grid directly:
-    /// a collapsed child still holds its column open otherwise.</summary>
-    public GridLength TrendColumnWidth
-        => ShowPaceTrend ? new GridLength(TrendColumnPixels) : new GridLength(0);
-
     /// <summary>Whether this row carries the licence and iRating chips. On by
     /// default - a subtractive toggle, see
     /// <see cref="OverlaySettings.ShowRatingChips"/>.</summary>
@@ -203,16 +147,16 @@ public sealed class RelativeRowViewModel : ObservableObject
     }
 
     /// <summary>Licence and iRating column widths, zeroed when the chips are off so
-    /// the name column reclaims the space rather than leaving two gaps. Same reason
-    /// as <see cref="TrendColumnWidth"/>: a collapsed child still holds its column
-    /// open, so the width has to close too.</summary>
+    /// the name column reclaims the space rather than leaving two gaps. Bound by the
+    /// row grid directly: a collapsed child still holds its column open, so the
+    /// width has to close too.</summary>
     public GridLength LicenseColumnWidth
         => ShowRatingChips ? new GridLength(LicenseColumnPixels) : new GridLength(0);
 
     public GridLength RatingColumnWidth
         => ShowRatingChips ? new GridLength(RatingColumnPixels) : new GridLength(0);
 
-    public void Show(RelativeRow row, PaceTrend trend)
+    public void Show(RelativeRow row)
     {
         IsVisible = true;
         IsPlayer = row.IsPlayer;
@@ -229,7 +173,6 @@ public sealed class RelativeRowViewModel : ObservableObject
         ClassColorBrush = ParseClassColor(row.ClassColorHex);
         DeltaText = row.IsPlayer ? string.Empty : SessionFormat.Delta(row.DeltaSeconds);
         LapDifference = row.LapDifference;
-        ShowTrend(row.IsPlayer ? PaceTrend.None : trend, isAhead: row.DeltaSeconds > 0);
     }
 
     public void Hide()
@@ -247,15 +190,6 @@ public sealed class RelativeRowViewModel : ObservableObject
         ClassColorBrush = FallbackClassBrush;
         DeltaText = string.Empty;
         LapDifference = LapDifference.SameLap;
-        ShowTrend(PaceTrend.None, isAhead: false);
-    }
-
-    private void ShowTrend(PaceTrend trend, bool isAhead)
-    {
-        TrendArrow = PaceTrendFormat.Arrow(trend);
-        TrendRateText = PaceTrendFormat.Rate(trend);
-        TrendLapsText = PaceTrendFormat.LapsToContact(trend);
-        TrendTone = PaceTrendFormat.Tone(trend, isAhead);
     }
 
     private static Brush ParseClassColor(string? hex)

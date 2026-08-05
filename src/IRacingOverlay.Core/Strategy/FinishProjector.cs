@@ -10,7 +10,7 @@ namespace IRacingOverlay.Core.Strategy;
 /// Where the player finishes if the last minute of racing carries on to the flag.
 ///
 /// The catch/defend maths on the relative's rows was built, tested and then
-/// switched off, because <c>▲ 0.2</c> beside a driver's name is a rate nobody can
+/// deleted, because <c>▲ 0.2</c> beside a driver's name is a rate nobody can
 /// read without being taught it. The maths was never the problem. Aggregated over
 /// the class it produces a number that needs no teaching at all: apply each
 /// rival's closing rate over the laps that are left, and count who ends up where.

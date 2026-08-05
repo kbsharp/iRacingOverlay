@@ -161,10 +161,6 @@ public sealed class SettingsService
     public void SetShowManufacturerBadges(bool showManufacturerBadges)
         => Update(_current with { ShowManufacturerBadges = showManufacturerBadges });
 
-    /// <summary>Records whether the relative shows the catch/defend trend column.</summary>
-    public void SetShowPaceTrend(bool showPaceTrend)
-        => Update(_current with { ShowPaceTrend = showPaceTrend });
-
     /// <summary>Records whether the standings and relative show the licence and
     /// iRating chips. The <see cref="Changed"/> event drives the live
     /// show/hide in both widgets.</summary>

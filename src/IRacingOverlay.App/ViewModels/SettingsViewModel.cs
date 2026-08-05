@@ -384,19 +384,6 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Whether the relative carries the catch/defend trend column.
-    /// Experimental while the readout still has to be explained before it reads -
-    /// see <see cref="OverlaySettings.ShowPaceTrend"/>.</summary>
-    public bool ShowPaceTrend
-    {
-        get => _settings.Current.ShowPaceTrend;
-        set
-        {
-            _settings.SetShowPaceTrend(value);
-            OnPropertyChanged();
-        }
-    }
-
     /// <summary>Whether the standings and relative show the licence and iRating
     /// chips. On by default - unticking hides them in both widgets, live. See
     /// <see cref="OverlaySettings.ShowRatingChips"/>.</summary>
@@ -455,7 +442,6 @@ public sealed class SettingsViewModel : ObservableObject
             RaiseTuningProperties();
             OnPropertyChanged(nameof(ShowSetupReminder));
             OnPropertyChanged(nameof(ShowManufacturerBadges));
-            OnPropertyChanged(nameof(ShowPaceTrend));
             OnPropertyChanged(nameof(ShowRatingChips));
             // Also driven from the tray, so keep the checkbox in step with it.
             OnPropertyChanged(nameof(ColorBlindPalette));

@@ -16,14 +16,12 @@ namespace IRacingOverlay.App.ViewModels;
 /// </summary>
 public sealed class RelativeViewModel : OverlayViewModelBase
 {
-    private readonly PaceTrendTracker _trends = new();
     private readonly FinishProjector _finish = new();
 
     private SessionMetadata? _metadata;
     private IReadOnlyList<RelativeRowViewModel> _rows = [];
     private int _slotsPerSide = new WidgetTuning().RelativeSlotsPerSide;
     private TemperatureUnit _temperatureUnit = TemperatureUnit.Celsius;
-    private bool _showPaceTrend = new OverlaySettings().ShowPaceTrend;
     private bool _showRatingChips = new OverlaySettings().ShowRatingChips;
     private TelemetrySnapshot? _lastSnapshot;
 
@@ -258,7 +256,6 @@ public sealed class RelativeViewModel : OverlayViewModelBase
     public override void ApplySettings(OverlaySettings settings)
     {
         _temperatureUnit = settings.Units.Temperature;
-        _showPaceTrend = settings.ShowPaceTrend;
         _showRatingChips = settings.ShowRatingChips;
 
         if (_slotsPerSide != settings.Tuning.RelativeSlotsPerSide)
@@ -301,14 +298,13 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         ApplyRowSettings();
     }
 
-    /// <summary>The per-row toggles (catch/defend column, rating chips) live on the
-    /// row, so each setting has to reach every slot - including ones just rebuilt by
-    /// a slot-count change.</summary>
+    /// <summary>The per-row toggle (the rating chips) lives on the row, so the
+    /// setting has to reach every slot - including ones just rebuilt by a
+    /// slot-count change.</summary>
     private void ApplyRowSettings()
     {
         foreach (var row in Rows)
         {
-            row.ShowPaceTrend = _showPaceTrend;
             row.ShowRatingChips = _showRatingChips;
         }
     }
@@ -384,7 +380,6 @@ public sealed class RelativeViewModel : OverlayViewModelBase
         UpdateFinish(snapshot);
 
         var computed = RelativeCalculator.Compute(snapshot, _metadata, _slotsPerSide);
-        _trends.Update(snapshot, _metadata, computed);
 
         var playerIndex = -1;
         for (var i = 0; i < computed.Count; i++)
@@ -413,8 +408,7 @@ public sealed class RelativeViewModel : OverlayViewModelBase
 
             if (sourceIndex >= 0 && sourceIndex < computed.Count)
             {
-                var row = computed[sourceIndex];
-                Rows[slot].Show(row, _trends.For(row.CarIdx));
+                Rows[slot].Show(computed[sourceIndex]);
             }
             else
             {

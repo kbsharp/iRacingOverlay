@@ -95,13 +95,6 @@ public sealed record OverlaySettings
     /// inconsistent. Opt-in until every car iRacing ships has a mark.</summary>
     public bool ShowManufacturerBadges { get; init; }
 
-    /// <summary>Whether the relative shows the catch/defend trend column. Off by
-    /// default: the maths is sound but the presentation isn't legible - a bare
-    /// "▲ 0.2" doesn't say seconds per lap, or toward what, so it has to be
-    /// taught before it means anything. Opt-in until the readout says what it is
-    /// on its own. See the roadmap entry for what a legible version needs.</summary>
-    public bool ShowPaceTrend { get; init; }
-
     /// <summary>Whether the standings and relative show each driver's licence and
     /// iRating chips. On by default - they're part of the field picture. A
     /// <b>subtractive</b> toggle: a known constituency races better without rating
