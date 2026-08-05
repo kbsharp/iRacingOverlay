@@ -371,9 +371,8 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Whether the standings carries the manufacturer badge column.
-    /// Experimental while the mark set is incomplete - see
-    /// <see cref="OverlaySettings.ShowManufacturerBadges"/>.</summary>
+    /// <summary>Whether the standings carries the manufacturer badge column. Opt-in
+    /// on its merits - see <see cref="OverlaySettings.ShowManufacturerBadges"/>.</summary>
     public bool ShowManufacturerBadges
     {
         get => _settings.Current.ShowManufacturerBadges;

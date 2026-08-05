@@ -108,11 +108,13 @@ records the grid — the normal case for a tray app left running across a sessio
   `CarIdxClassPosition` at 0.
 
 **Manufacturer badge — off by default, opt-in.** `OverlaySettings.ShowManufacturerBadges`
-(Settings → Tuning, "Manufacturer badges in the standings", tagged EXPERIMENTAL)
-gates the whole column. It defaults to **off**, including for an existing
-settings file, because the mark set is incomplete: a mixed field renders some
-cars as a vector logo and others as a text abbreviation (see below), which reads
-as inconsistent rather than as a deliberate scheme. Switching it off collapses
+(Settings → Tuning, "Manufacturer badges in the standings") gates the whole
+column. It defaults to **off**, including for an existing settings file, because
+it **identifies rather than decides**: knowing the car ahead is a Ferrari tells a
+GT3 driver a lot and changes no call in the strategy layer, so it earns a column
+for the drivers who read a field that way and costs one for everyone else. It is
+not staged — the wordmark abbreviations below are the intended rendering, not a
+missing mark. Switching it off collapses
 the column to zero width — the "CAR" caption and the 30px cell both go, and the
 driver name reclaims the space, so there's no empty gutter left behind. The rows
 pick the change up on the next telemetry frame (~66ms); the caption band updates
@@ -1830,17 +1832,20 @@ makes these numbers choosable.
 |---|---|
 | **Widgets** | Per widget: on/off, a scale override (the presets, plus whatever a corner drag has landed on), and click-through. |
 | **Units** | Fuel litres/gallons, temperature °C/°F, speed km/h / mph. |
-| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges (experimental, off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
+| **Tuning** | Fuel safety margin (0–5 laps), the setup reminder toggle + its flash (5–300 s), radar range (15–200 m), relative cars each side (1–8), standings cars per class (5–60), manufacturer badges (off by default), and the **driver licence & iRating chips** (on by default — a subtractive toggle that hides them, below). |
 | **Hotkeys** | One recorder row per action: show/hide all overlays, or any single widget. See [Global hotkeys](#global-hotkeys--serviceshotkeyservice--controlshotkeyrecorder--corehotkeys). |
 | **General** | Start with Windows; only show widgets while iRacing is running; **Reset widget positions and sizes**. |
 
-- **An amber `EXPERIMENTAL` chip** marks a setting that's off by default because
-  the feature behind it is incomplete rather than merely optional — currently the
-  manufacturer badges (an incomplete mark set). The hint line under it
-  must say *what* is unfinished, so the tag is information rather than a warning
-  label. The chip is only honest while the gap is **fixable**: a toggle is a
-  staging area, not somewhere to park a feature that can never be finished —
-  that one gets deleted, as the safety chip was.
+- **No setting carries an `EXPERIMENTAL` chip.** There was an amber one for a
+  while, on two settings that were off by default because the feature behind them
+  was unfinished rather than merely optional. Both are resolved: the catch/defend
+  column was [deleted](DECISIONS.md#catchdefend-pace-trend--built-then-deleted)
+  once the projected-finish strip said the same thing legibly, and the
+  manufacturer badges turned out not to be unfinished at all — they're opt-in
+  because they identify rather than decide. Every toggle here is now a real
+  choice, which is what a toggle has to be: a staging area for something fixable,
+  never somewhere to park a feature that can't be finished (that one gets deleted,
+  as the safety chip was).
 - **Rating chips are a subtractive toggle** (`OverlaySettings.ShowRatingChips`, on
   by default). Unticking it hides, in both the standings and the relative, each
   driver's licence and iRating badges *and* your own projected-iRating chip in the
@@ -1850,8 +1855,7 @@ makes these numbers choosable.
   the first *subtractive* content toggle: it removes what a driver doesn't act on
   (a known constituency races better without rating numbers on screen) rather than
   rearranging what stays, so it fits "the default *is* the product" — the default
-  still shows everything. Not experimental, so no amber chip. Applied live, no
-  restart. Distinct from the sim's own class/licence *colours*, which stay.
+  still shows everything. Applied live, no restart. Distinct from the sim's own class/licence *colours*, which stay.
 - **Per-widget scale** overrides the shared tray scale for that widget only — a
   standings table and a radar rarely want the same size. Absent override = follow
   the shared scale. The dropdown is also where a size set by dragging a widget's
@@ -1910,9 +1914,6 @@ state.
 - The scale dropdown offers the seven presets plus whatever a corner drag has
   landed on — free resizing lives on the widget itself, not here (see
   [Drag-to-resize](#drag-to-resize--controlswidgetresizegrip--coresettingsscaledrag)).
-- One setting still carries an `EXPERIMENTAL` chip (manufacturer badges), queued
-  for resolution before 1.0 —
-  [ROADMAP.md § 1.6](ROADMAP.md#16-retire-both-experimental-chips--s-principled).
 - The window has no automated tests — it's WPF glue (see Test coverage). The model
   underneath it (`OverlaySettings`, `WidgetTuning`, `UnitPreferences`,
   `UnitFormat`) is fully covered. It was reviewed by rendering it offscreen via

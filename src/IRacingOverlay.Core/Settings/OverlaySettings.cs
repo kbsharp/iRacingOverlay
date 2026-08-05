@@ -90,9 +90,10 @@ public sealed record OverlaySettings
     public bool ShowSetupReminder { get; init; } = true;
 
     /// <summary>Whether the standings shows a manufacturer badge column. Off by
-    /// default: the mark set is incomplete, so a field mixes vector logos with
-    /// text abbreviations (the makes with no CC0 artwork) and reads as
-    /// inconsistent. Opt-in until every car iRacing ships has a mark.</summary>
+    /// default because it is an <b>identification</b> aid rather than a decision
+    /// aid: it earns its column for anyone who reads a GT3 field by make, and
+    /// costs one for everyone else. Not staged - the four wordmark abbreviations
+    /// (DAL, LIG, RAD, RUF) are the intended rendering, not a missing mark.</summary>
     public bool ShowManufacturerBadges { get; init; }
 
     /// <summary>Whether the standings and relative show each driver's licence and

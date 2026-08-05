@@ -64,6 +64,32 @@ What *is* allowed:
 Still out: column pickers, reordering, per-column widths, fonts, themes, a
 layout editor.
 
+### Every toggle is a real choice — the `EXPERIMENTAL` chip is gone
+
+Two settings shipped wearing an amber `EXPERIMENTAL` chip: a setting off by
+default because the feature behind it was *unfinished*, with the hint line
+saying what was missing. Honest at the time, and unshippable in something
+people pay for — a settings window that admits to two half-built features is a
+settings window nobody trusts.
+
+Rule 3 forced both to resolve rather than be relabelled, and they resolved in
+opposite directions.
+
+- **Catch/defend trend: deleted.** The fix turned up somewhere else, so the
+  column became the same number twice — [below](#catchdefend-pace-trend--built-then-deleted).
+- **Manufacturer badges: untagged, still opt-in.** The premise was wrong. The
+  mark set isn't incomplete: the four fallbacks (Dallara, Ligier, Radical, Ruf)
+  are *wordmark* logos, and a wordmark at 22×14px is 3px a letter, so the
+  abbreviation is the intended rendering and always was. What's actually true of
+  the column is that it **identifies rather than decides** — a real reason to be
+  opt-in, and no reason at all to be tagged as unfinished.
+
+The general form: a toggle is a staging area for something **fixable**. If the
+thing can't be fixed it gets deleted (the safety chip); if it gets fixed
+elsewhere it gets deleted (the trend column); if it was never broken the tag
+comes off and the toggle stands on its merits. What a toggle may never be is a
+place to leave a feature indefinitely with a label apologising for it.
+
 ### Resize is not customization — drag-to-resize (shipped)
 
 Every competitor, paid and free, lets you size the widgets, and a fixed 616px
@@ -178,8 +204,9 @@ problem: CPI isn't a unit drivers think in, and the arrow was measured against
 a baseline only this app knew.
 
 **Deleted rather than toggled off**, because unlike the badge it had no fixable
-path — the toggle would have been permanent. This is where rule 3 came from. The whole implementation is intact at commit `7abef1b`
-and returns with a cherry-pick if a better unit ever turns up.
+path — the toggle would have been permanent. This is where rule 3 came from.
+The whole implementation is intact at commit `7abef1b` and returns with a
+cherry-pick if a better unit ever turns up.
 
 ### Catch/defend pace trend — built, then deleted
 
