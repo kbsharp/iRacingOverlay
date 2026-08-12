@@ -275,6 +275,42 @@ of seconds, so it hasn't been worth adding.
   `app.ini` (on by default) and that the sim is running in windowed or
   borderless mode — overlays don't draw over exclusive fullscreen.
 
+### Capturing and replaying a real race
+
+Some bugs only exist across a *sequence* of frames and only in a real race — the
+iRating projection swinging as drivers disconnect, or a value that's wrong for
+the first few frames of a session. You can't reproduce those from the demo source
+or reason about them from a single snapshot. So capture the real thing and replay
+it offline through the same calculators.
+
+**Capture** — launch with `--record` (alongside `--demo`, or on the installed
+app). Every telemetry/session/connection event is teed to a timestamped `.jsonl`
+file while the overlay runs exactly as normal, and a tray balloon says where. The
+file lands in a `recordings\` folder beside the settings file
+(`%LocalAppData%\IRacingOverlay\recordings\` installed,
+`…\IRacingOverlay.Dev\recordings\` for a source/demo build). It's JSON Lines —
+one header line, then one event per line, flushed as written, so a session that
+crashed (or that you're still in) is intact up to the last complete line, and the
+file is greppable without a decoder.
+
+**Replay/analyze** — feed a recording back through the real `Core` calculators
+and get a per-frame CSV plus a log of the moments worth looking at (cars leaving
+the player's class, field-size changes, iRating state transitions and delta
+jumps):
+
+```powershell
+.\scripts\analyze-recording.ps1 path\to\race.jsonl
+.\scripts\analyze-recording.ps1 race.jsonl -Out report.csv
+```
+
+The format lives in `Core.Recording` (`RecordedFrame`, `RecordingSerializer`,
+`RecordingReader` — pure and tested); the tee is
+`Infrastructure.Recording.RecordingTelemetrySource`; the analyzer is
+[`tools/ReplayAnalyzer`](../tools/ReplayAnalyzer), deliberately **not** in
+`IRacingOverlay.sln`. Point it at a captured DNF to see what the sticky-field
+projection actually did, frame by frame, instead of guessing. Same principle as
+the render and soak harnesses: drive it, don't reason about it.
+
 ## Window lifecycle & tray icon
 
 The app runs under `ShutdownMode="OnExplicitShutdown"` (`App.xaml`), not the WPF
