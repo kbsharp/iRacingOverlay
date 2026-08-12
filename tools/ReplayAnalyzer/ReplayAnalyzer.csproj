@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Dev-only harness: replays a captured race (see Core.Recording) through the
+       real Core calculators and dumps their per-frame output, so a calculation
+       that misbehaves in a live race can be reproduced and inspected offline
+       rather than reasoned about. References Core only - it drives the tested
+       domain logic on the domain records the recording holds. Deliberately NOT in
+       IRacingOverlay.sln, so `dotnet build` and CI don't carry it.
+       See docs/DEVELOPMENT.md for how to run it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IRacingOverlay.Core\IRacingOverlay.Core.csproj" />
+  </ItemGroup>
+
+</Project>
