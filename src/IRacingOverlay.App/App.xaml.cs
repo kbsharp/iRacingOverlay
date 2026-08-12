@@ -39,6 +39,7 @@ public partial class App : System.Windows.Application
     private SettingsService? _settingsService;
     private SettingsWindow? _settingsWindow;
     private SingleInstanceGuard? _instanceGuard;
+    private string? _recordingPath;
     private bool _isExiting;
 
     /// <summary>
@@ -75,6 +76,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
 
         var demoMode = e.Args.Contains("--demo", StringComparer.OrdinalIgnoreCase);
+        var recordMode = e.Args.Contains("--record", StringComparer.OrdinalIgnoreCase);
         var connectedLabel = demoMode ? "Demo" : "Live";
 
         // The simulated source is "connected" by definition; the live one only
@@ -111,9 +113,27 @@ public partial class App : System.Windows.Application
         var deltaViewModel = new DeltaViewModel(connectedLabel);
         var trackMapViewModel = new TrackMapViewModel(connectedLabel);
 
-        _telemetrySource = demoMode
-            ? new SimulatedTelemetrySource()
+        var baseSource = demoMode
+            ? (ITelemetrySource)new SimulatedTelemetrySource()
             : new IrsdkTelemetrySource();
+
+        // Capture the demo-control interface off the raw source now: the recording
+        // wrapper below is not an IDemoControls, so a --demo --record run would
+        // otherwise lose the dev panel.
+        var demoControls = baseSource as IDemoControls;
+
+        // --record tees every event to a JSONL file for later replay, forwarding
+        // them on unchanged - the overlay behaves exactly as without it.
+        if (recordMode)
+        {
+            var recording = RecordingService.Start(baseSource, isInstalled, connectedLabel);
+            _telemetrySource = recording.Source;
+            _recordingPath = recording.Path;
+        }
+        else
+        {
+            _telemetrySource = baseSource;
+        }
 
         // The widget registry: one entry per window, replacing what used to be
         // a set of view models named individually across four event handlers, a
@@ -140,7 +160,7 @@ public partial class App : System.Windows.Application
         // first-run experience and the card has to be reviewable in a running app.
         var welcomeViewModel = BuildWelcomeCard(settings, connectedLabel, demoMode);
 
-        if (_telemetrySource is IDemoControls demoControls)
+        if (demoControls is not null)
         {
             // Demo-only scaffolding: scaled and positioned like a widget, but not
             // offered as a toggle, so it doesn't clutter the settings surface.
@@ -250,6 +270,15 @@ public partial class App : System.Windows.Application
         // After the tray icon, because a chord another program already owns has
         // to be reported and the balloon is where that's said.
         ApplyHotkeys(settings);
+
+        // Tell the user a capture is running, and where - a recording that nobody
+        // knows is happening is no use, and the file is what they'll send back.
+        if (_recordingPath is { } recordingPath)
+        {
+            _trayIcon.Notify(
+                "Recording this session",
+                $"Capturing telemetry to {recordingPath}. Exit the app to finish the file.");
+        }
 
         // Re-assert the startup entry if it's meant to be on: an auto-update can
         // move the executable, and the stored path would otherwise go stale.
